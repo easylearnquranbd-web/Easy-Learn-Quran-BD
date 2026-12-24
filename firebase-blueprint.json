@@ -1,0 +1,359 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private student/teacher/admin profile document containing PII restricted to owner and admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "studentId": { "type": "string", "maxLength": 40 },
+        "courseId": { "type": "string", "maxLength": 128 },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "batchName": { "type": "string", "maxLength": 120 },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "country": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "Admin Marker",
+      "description": "Authoritative marker document granting admin privileges to a UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "note": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "Website CMS Settings",
+      "description": "Public global academy copy, contact numbers, hero highlights, KPIs, about copy, and footer text managed by admins.",
+      "type": "object",
+      "properties": {
+        "establishedBn": { "type": "string", "maxLength": 60 },
+        "establishedEn": { "type": "string", "maxLength": 60 },
+        "helplinePhone": { "type": "string", "maxLength": 40 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "officialEmail": { "type": "string", "maxLength": 160 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "supportHoursBn": { "type": "string", "maxLength": 120 },
+        "supportHoursEn": { "type": "string", "maxLength": 120 },
+        "operationsBn": { "type": "string", "maxLength": 200 },
+        "operationsEn": { "type": "string", "maxLength": 200 },
+        "heroBadgeBn": { "type": "string", "maxLength": 140 },
+        "heroBadgeEn": { "type": "string", "maxLength": 140 },
+        "heroTitle1Bn": { "type": "string", "maxLength": 120 },
+        "heroTitle2Bn": { "type": "string", "maxLength": 120 },
+        "heroTitle1En": { "type": "string", "maxLength": 120 },
+        "heroTitle2En": { "type": "string", "maxLength": 120 },
+        "heroSubtitleBn": { "type": "string", "maxLength": 400 },
+        "heroSubtitleEn": { "type": "string", "maxLength": 400 },
+        "stat1Value": { "type": "string", "maxLength": 40 },
+        "stat1LabelBn": { "type": "string", "maxLength": 60 },
+        "stat1LabelEn": { "type": "string", "maxLength": 60 },
+        "stat2Value": { "type": "string", "maxLength": 40 },
+        "stat2LabelBn": { "type": "string", "maxLength": 60 },
+        "stat2LabelEn": { "type": "string", "maxLength": 60 },
+        "stat3Value": { "type": "string", "maxLength": 40 },
+        "stat3LabelBn": { "type": "string", "maxLength": 60 },
+        "stat3LabelEn": { "type": "string", "maxLength": 60 },
+        "stat4Value": { "type": "string", "maxLength": 40 },
+        "stat4LabelBn": { "type": "string", "maxLength": 60 },
+        "stat4LabelEn": { "type": "string", "maxLength": 60 },
+        "aboutKickerBn": { "type": "string", "maxLength": 100 },
+        "aboutKickerEn": { "type": "string", "maxLength": 100 },
+        "aboutTitleBn": { "type": "string", "maxLength": 240 },
+        "aboutTitleEn": { "type": "string", "maxLength": 240 },
+        "aboutBodyBn": { "type": "string", "maxLength": 1200 },
+        "aboutBodyEn": { "type": "string", "maxLength": 1200 },
+        "footerNoteBn": { "type": "string", "maxLength": 400 },
+        "footerNoteEn": { "type": "string", "maxLength": 400 },
+        "copyrightBn": { "type": "string", "maxLength": 200 },
+        "copyrightEn": { "type": "string", "maxLength": 200 },
+        "founderNameBn": { "type": "string", "maxLength": 120 },
+        "founderNameEn": { "type": "string", "maxLength": 120 },
+        "founderTitleBn": { "type": "string", "maxLength": 160 },
+        "founderTitleEn": { "type": "string", "maxLength": 160 },
+        "founderInitialsBn": { "type": "string", "maxLength": 12 },
+        "founderInitialsEn": { "type": "string", "maxLength": 12 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "Teacher": {
+      "title": "Faculty Teacher",
+      "description": "Public instructor card displayed on the teachers panel and managed by admins.",
+      "type": "object",
+      "properties": {
+        "initialsBn": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "initialsEn": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "nameBn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "roleBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "roleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "metaBn": { "type": "string", "maxLength": 160 },
+        "metaEn": { "type": "string", "maxLength": 160 },
+        "specialtyBn": { "type": "string", "maxLength": 160 },
+        "specialtyEn": { "type": "string", "maxLength": 160 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["initialsBn", "initialsEn", "nameBn", "nameEn", "roleBn", "roleEn", "order", "createdAt", "updatedAt"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Public parent/student testimonial displayed in the voices section.",
+      "type": "object",
+      "properties": {
+        "quoteBn": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "quoteEn": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "authorBn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "roleBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "roleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["quoteBn", "quoteEn", "authorBn", "authorEn", "roleBn", "roleEn", "order", "createdAt", "updatedAt"]
+    },
+    "FaqItem": {
+      "title": "FAQ Item",
+      "description": "Public frequently asked question and answer displayed on the website.",
+      "type": "object",
+      "properties": {
+        "questionBn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "questionEn": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "answerBn": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "answerEn": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["questionBn", "questionEn", "answerBn", "answerEn", "order", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Academy course offering displayed publicly and managed by admins.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleAr": { "type": "string", "maxLength": 160 },
+        "descriptionBn": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "descriptionEn": { "type": "string", "maxLength": 1200 },
+        "descriptionAr": { "type": "string", "maxLength": 1200 },
+        "category": { "type": "string", "enum": ["noorani", "nazera", "hifz", "masail", "tajweed"] },
+        "level": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "duration": { "type": "string", "maxLength": 80 },
+        "schedule": { "type": "string", "maxLength": 120 },
+        "monthlyFee": { "type": "string", "maxLength": 60 },
+        "instructor": { "type": "string", "maxLength": 120 },
+        "batchType": { "type": "string", "enum": ["all", "male", "female", "kids"] },
+        "seatsLeft": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "descriptionBn", "category", "level", "duration", "schedule", "monthlyFee", "instructor", "batchType", "seatsLeft", "featured", "createdAt", "updatedAt"]
+    },
+    "LiveClass": {
+      "title": "Live Class",
+      "description": "Scheduled or currently active online Quran class session.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "instructor": { "type": "string", "maxLength": 120 },
+        "dayOfWeek": { "type": "string", "enum": ["sat", "sun", "mon", "tue", "wed", "thu", "fri"] },
+        "timeBst": { "type": "string", "maxLength": 20 },
+        "durationMinutes": { "type": "number" },
+        "batchName": { "type": "string", "maxLength": 120 },
+        "meetingUrl": { "type": "string", "maxLength": 500 },
+        "currentTopic": { "type": "string", "maxLength": 300 },
+        "surahRef": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["scheduled", "live", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "courseId", "courseTitle", "instructor", "dayOfWeek", "timeBst", "durationMinutes", "batchName", "meetingUrl", "currentTopic", "surahRef", "status", "createdAt", "updatedAt"]
+    },
+    "ClassAttendance": {
+      "title": "Live Class Attendance",
+      "description": "Per-student attendance check-in and hand-raise state for a live class.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["present", "left"] },
+        "handRaised": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "status", "handRaised", "joinedAt", "updatedAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Official academy announcement shown in the notice board and urgent top ticker.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleAr": { "type": "string", "maxLength": 200 },
+        "contentBn": { "type": "string", "minLength": 1, "maxLength": 1600 },
+        "contentEn": { "type": "string", "maxLength": 1600 },
+        "category": { "type": "string", "enum": ["urgent", "admission", "routine", "exam", "general"] },
+        "isUrgent": { "type": "boolean" },
+        "dateLabel": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "contentBn", "category", "isUrgent", "dateLabel", "createdAt", "updatedAt"]
+    },
+    "Admission": {
+      "title": "Online Admission Application",
+      "description": "Submitted student admission application containing contact PII.",
+      "type": "object",
+      "properties": {
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "guardianName": { "type": "string", "maxLength": 120 },
+        "age": { "type": "number" },
+        "genderBatch": { "type": "string", "enum": ["male", "female", "kids"] },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "preferredTime": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["applicantUid", "studentName", "age", "genderBatch", "country", "phone", "email", "courseId", "courseTitle", "preferredTime", "status", "createdAt", "updatedAt"]
+    },
+    "StudentProgress": {
+      "title": "Student Progress Record",
+      "description": "Tracks a student's Quran learning progress, tajweed score, hifz milestones, and attendance.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "currentLesson": { "type": "string", "maxLength": 160 },
+        "currentSurah": { "type": "string", "maxLength": 120 },
+        "completedLessons": { "type": "number" },
+        "totalLessons": { "type": "number" },
+        "attendanceCount": { "type": "number" },
+        "tajweedScore": { "type": "number" },
+        "memorizationPercent": { "type": "number" },
+        "dailyPracticeCount": { "type": "number" },
+        "teacherRemark": { "type": "string", "maxLength": 600 },
+        "studentNote": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["active", "completed", "paused"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentUid", "studentName", "courseId", "courseTitle", "currentLesson", "currentSurah", "completedLessons", "totalLessons", "attendanceCount", "tajweedScore", "memorizationPercent", "dailyPracticeCount", "status", "createdAt", "updatedAt"]
+    },
+    "Inquiry": {
+      "title": "Contact Inquiry",
+      "description": "Message sent via the Contact section form.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "name", "email", "message", "status", "createdAt"]
+    },
+    "MetaState": {
+      "title": "Academy Meta State",
+      "description": "Tracks one-time seed sentinel and public aggregate stats.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and student directory accounts with strict owner/admin access."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Authoritative admin role markers."
+    },
+    "/siteSettings/{docId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global CMS site copy, contacts, hero, KPIs, about, and footer settings."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Public teachers panel managed by admins."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Public student and parent testimonials managed by admins."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FaqItem" },
+      "description": "Public FAQ accordion items managed by admins."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Public course catalog managed by admins."
+    },
+    "/liveClasses/{classId}": {
+      "schema": { "$ref": "#/entities/LiveClass" },
+      "description": "Live class schedule and active session info."
+    },
+    "/liveClasses/{classId}/attendance/{uid}": {
+      "schema": { "$ref": "#/entities/ClassAttendance" },
+      "description": "Per-student attendance check-ins within a live class."
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Official academy notices and urgent ticker items."
+    },
+    "/admissions/{admissionId}": {
+      "schema": { "$ref": "#/entities/Admission" },
+      "description": "Online admission applications with PII protection."
+    },
+    "/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/StudentProgress" },
+      "description": "Student Quran progress, tajweed evaluation, and daily practice records."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Contact form inquiries readable only by admins."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaState" },
+      "description": "One-time initialization sentinel."
+    }
+  }
+}

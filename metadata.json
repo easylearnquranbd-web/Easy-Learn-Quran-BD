@@ -1,0 +1,6 @@
+{
+  "name": "সহজ কুরআন শিক্ষা বাংলাদেশ",
+  "description": "বিশ্বব্যাপী বাংলা ভাষাভাষী ছেলে ও মেয়েদের সহিহ শুদ্ধভাবে পবিত্র কুরআন ও মাসায়েল শিক্ষার আন্তর্জাতিক অনলাইন একাডেমি।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
