@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { ADMIN_EMAIL, auth, db } from '../firebase';
 import { TRANSLATIONS } from '../i18n';
+import { getSectionHref } from '../seo/routes';
 import {
   ALL_DIASPORA_COUNTRIES,
   convertBstToZone,
@@ -2315,7 +2316,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                 ).map((item) => (
                   <li key={item.id}>
                     <a
-                      href={`#${item.id}`}
+                      href={getSectionHref(item.id)}
                       onClick={(e) => {
                         e.preventDefault();
                         onNavigate(item.id);
@@ -2350,7 +2351,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                 ).map((item) => (
                   <li key={item.id}>
                     <a
-                      href={`#${item.id}`}
+                      href={getSectionHref(item.id)}
                       onClick={(e) => {
                         e.preventDefault();
                         onNavigate(item.id);

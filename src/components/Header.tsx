@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n';
+import { getSectionHref } from '../seo/routes';
 import type { Language, Notice, SiteSettings, UserProfile } from '../types';
 
 interface HeaderProps {
@@ -277,7 +278,7 @@ export const Header: React.FC<HeaderProps> = ({
             {primaryLinks.map((item) => (
               <a
                 key={item.id}
-                href={`#${item.id}`}
+                href={getSectionHref(item.id)}
                 onClick={(e) => {
                   e.preventDefault();
                   handleLinkClick(item.id);
@@ -335,7 +336,7 @@ export const Header: React.FC<HeaderProps> = ({
                           {group.items.map((sub) => (
                             <a
                               key={sub.id}
-                              href={`#${sub.id}`}
+                              href={getSectionHref(sub.id)}
                               role="menuitem"
                               onClick={(e) => {
                                 e.preventDefault();
@@ -357,7 +358,7 @@ export const Header: React.FC<HeaderProps> = ({
             {trailingLinks.map((item) => (
               <a
                 key={item.id}
-                href={`#${item.id}`}
+                href={getSectionHref(item.id)}
                 onClick={(e) => {
                   e.preventDefault();
                   handleLinkClick(item.id);

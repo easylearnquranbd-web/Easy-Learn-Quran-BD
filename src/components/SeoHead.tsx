@@ -1,4 +1,12 @@
 import React, { useEffect } from 'react';
+import {
+  ACADEMY_NAME_BN,
+  ACADEMY_NAME_EN,
+  getCanonicalUrl,
+  PUBLIC_ROUTES,
+  SITE_ORIGIN,
+  type PublicRouteDef,
+} from '../seo/routes';
 import type {
   Article,
   Course,
@@ -6,55 +14,34 @@ import type {
   FeePackage,
   Language,
   SiteSettings,
+  Teacher,
+  Testimonial,
 } from '../types';
 
 interface SeoHeadProps {
   lang: Language;
+  activeRoute: PublicRouteDef | null;
+  isNotFound?: boolean;
+  isPrivateModalOpen?: boolean;
   siteSettings: SiteSettings;
   courses: Course[];
+  teachers?: Teacher[];
+  testimonials?: Testimonial[];
   packages?: FeePackage[];
   articles?: Article[];
   faqs: FaqItem[];
 }
 
-const SEO_META: Record<
-  Language,
-  {
-    title: string;
-    description: string;
-    locale: string;
-    imageAlt: string;
-    orgName: string;
-    orgAltName: string;
-  }
-> = {
-  bn: {
-    title: 'সহজ কুরআন শিক্ষা বাংলাদেশ | Easy Learn Quran Bangladesh',
-    description:
-      'ঘরে বসেই সহিহ তাজবীদসহ কুরআন শিখুন। ১-টু-১ লাইভ ক্লাস, নূরানী কায়দা, নাজেরা, হিফজ ও বোনদের পৃথক ব্যাচ—দেশ ও প্রবাসের বিশ্বস্ত অনলাইন কুরআন একাডেমি।',
-    locale: 'bn_BD',
-    imageAlt: 'সহজ কুরআন শিক্ষা বাংলাদেশ — পবিত্র কুরআন ও ১-টু-১ অনলাইন শিক্ষা পরিবেশ',
-    orgName: 'সহজ কুরআন শিক্ষা বাংলাদেশ',
-    orgAltName: 'Easy Learn Quran Bangladesh',
-  },
-  en: {
-    title: 'Easy Learn Quran Bangladesh | Live 1-to-1 Online Quran Classes',
-    description:
-      'Learn the Holy Quran online with accurate Tajweed. Private 1-to-1 live classes for Noorani Qaida, Nazera, Hifz, kids, and sisters worldwide.',
-    locale: 'en_US',
-    imageAlt: 'Easy Learn Quran Bangladesh — Live 1-to-1 Online Quran Academy',
-    orgName: 'Easy Learn Quran Bangladesh',
-    orgAltName: 'সহজ কুরআন শিক্ষা বাংলাদেশ',
-  },
-  ar: {
-    title: 'سهل تعليم القرآن بنغلاديش | دروس قرآن مباشرة عبر الإنترنت',
-    description:
-      'تعلّم القرآن الكريم والتجويد مباشرة عبر الإنترنت مع معلمين ومعلمات متخصصين بنظام فردي ١-١ للأطفال والإخوة والأخوات حول العالم.',
-    locale: 'ar_SA',
-    imageAlt: 'سهل تعليم القرآن بنغلاديش — دروس قرآن مباشرة عبر الإنترنت',
-    orgName: 'من السهل تعليم القرآن الكريم بنغلاديش',
-    orgAltName: 'Easy Learn Quran Bangladesh',
-  },
+const IMAGE_ALT: Record<Language, string> = {
+  bn: `${ACADEMY_NAME_EN} (${ACADEMY_NAME_BN}) — পবিত্র কুরআন ও ১-টু-১ অনলাইন শিক্ষা পরিবেশ`,
+  en: `${ACADEMY_NAME_EN} — Live 1-to-1 Online Quran Academy`,
+  ar: `${ACADEMY_NAME_EN} — دروس قرآن مباشرة عبر الإنترنت`,
+};
+
+const LOCALE_MAP: Record<Language, string> = {
+  bn: 'bn_BD',
+  en: 'en_US',
+  ar: 'ar_SA',
 };
 
 function upsertMetaTag(
@@ -73,18 +60,26 @@ function upsertMetaTag(
   tag.setAttribute('content', content);
 }
 
-function upsertLinkTag(rel: string, href: string, hreflang?: string) {
-  const selector = hreflang
-    ? `link[rel="${rel}"][hreflang="${hreflang}"]`
-    : `link[rel="${rel}"]`;
-  let link = document.head.querySelector<HTMLLinkElement>(selector);
+function removeMetaTag(attrName: 'name' | 'property', attrValue: string) {
+  const tag = document.head.querySelector<HTMLMetaElement>(
+    `meta[${attrName}="${attrValue}"]`
+  );
+  if (tag) tag.remove();
+}
+
+function upsertLinkTag(rel: string, href: string) {
+  let link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
   if (!link) {
     link = document.createElement('link');
     link.setAttribute('rel', rel);
-    if (hreflang) link.setAttribute('hreflang', hreflang);
     document.head.appendChild(link);
   }
   link.setAttribute('href', href);
+}
+
+function removeLinkTag(rel: string) {
+  const link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+  if (link) link.remove();
 }
 
 function safeHttpsUrl(raw: string | undefined, fallback: string): string {
@@ -93,44 +88,86 @@ function safeHttpsUrl(raw: string | undefined, fallback: string): string {
 }
 
 /**
- * Keeps document title, meta description, OpenGraph/Twitter cards, hreflang/canonical URLs,
- * and Schema.org JSON-LD (EducationalOrganization, ContactPoint, WebSite, Courses,
- * OfferCatalog packages, Blog articles, and FAQPage) synced with live CMS data.
+ * Syncs document title, meta description, robots indexing rules, canonical URL,
+ * OpenGraph/Twitter social cards, and Schema.org JSON-LD for every public route
+ * of Easy Learn Quran Bangladesh.
  */
 export const SeoHead: React.FC<SeoHeadProps> = ({
   lang,
+  activeRoute,
+  isNotFound = false,
+  isPrivateModalOpen = false,
   siteSettings,
   courses,
+  teachers = [],
+  testimonials = [],
   packages = [],
   articles = [],
   faqs,
 }) => {
   useEffect(() => {
-    const meta = SEO_META[lang] || SEO_META.bn;
-    const origin = 'https://www.easylearnquranbd.com';
-    const canonicalUrl = `${origin}/`;
+    const origin = SITE_ORIGIN;
+    const homeUrl = `${origin}/`;
     const logoUrl = `${origin}/assets/aistudio/logo_5b941c92.png`;
     const ogBannerUrl = `${origin}/assets/og-banner.jpg`;
 
-    document.title = meta.title;
-    upsertMetaTag('name', 'description', meta.description);
+    // Private dashboards, login modals, and 404 pages are strictly excluded from indexing
+    if (isNotFound || !activeRoute) {
+      document.title = `404 — Page Not Found | ${ACADEMY_NAME_EN}`;
+      upsertMetaTag(
+        'name',
+        'description',
+        `The requested page could not be found on ${ACADEMY_NAME_EN}.`
+      );
+      upsertMetaTag('name', 'robots', 'noindex, nofollow');
+      removeLinkTag('canonical');
+      removeMetaTag('property', 'og:url');
+      removeMetaTag('name', 'twitter:url');
+      const existingScript = document.getElementById('academy-jsonld');
+      if (existingScript) existingScript.remove();
+      return;
+    }
+
+    const robotsDirective = isPrivateModalOpen
+      ? 'noindex, nofollow'
+      : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+    upsertMetaTag('name', 'robots', robotsDirective);
+
+    const route = activeRoute || PUBLIC_ROUTES[0];
+    const title =
+      lang === 'en'
+        ? route.titleEn
+        : lang === 'ar'
+        ? route.titleAr
+        : route.titleBn;
+    const description =
+      lang === 'en'
+        ? route.descriptionEn
+        : lang === 'ar'
+        ? route.descriptionAr
+        : route.descriptionBn;
+    const canonicalUrl = getCanonicalUrl(route);
+    const imageAlt = IMAGE_ALT[lang] || IMAGE_ALT.bn;
+
+    document.title = title;
+    upsertMetaTag('name', 'description', description);
     upsertLinkTag('canonical', canonicalUrl);
 
     upsertMetaTag('property', 'og:url', canonicalUrl);
-    upsertMetaTag('property', 'og:title', meta.title);
-    upsertMetaTag('property', 'og:description', meta.description);
-    upsertMetaTag('property', 'og:site_name', meta.orgName);
-    upsertMetaTag('property', 'og:locale', meta.locale);
+    upsertMetaTag('property', 'og:title', title);
+    upsertMetaTag('property', 'og:description', description);
+    upsertMetaTag('property', 'og:site_name', ACADEMY_NAME_EN);
+    upsertMetaTag('property', 'og:locale', LOCALE_MAP[lang] || LOCALE_MAP.bn);
     upsertMetaTag('property', 'og:image', ogBannerUrl);
     upsertMetaTag('property', 'og:image:secure_url', ogBannerUrl);
     upsertMetaTag('property', 'og:image:type', 'image/jpeg');
-    upsertMetaTag('property', 'og:image:alt', meta.imageAlt);
+    upsertMetaTag('property', 'og:image:alt', imageAlt);
 
     upsertMetaTag('name', 'twitter:url', canonicalUrl);
-    upsertMetaTag('name', 'twitter:title', meta.title);
-    upsertMetaTag('name', 'twitter:description', meta.description);
+    upsertMetaTag('name', 'twitter:title', title);
+    upsertMetaTag('name', 'twitter:description', description);
     upsertMetaTag('name', 'twitter:image', ogBannerUrl);
-    upsertMetaTag('name', 'twitter:image:alt', meta.imageAlt);
+    upsertMetaTag('name', 'twitter:image:alt', imageAlt);
 
     const facebookUrl = safeHttpsUrl(
       siteSettings.facebookUrl,
@@ -155,12 +192,12 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       {
         '@type': 'EducationalOrganization',
         '@id': `${origin}/#organization`,
-        name: meta.orgName,
-        alternateName: meta.orgAltName,
-        url: canonicalUrl,
+        name: ACADEMY_NAME_EN,
+        alternateName: ACADEMY_NAME_BN,
+        url: homeUrl,
         logo: logoUrl,
         image: ogBannerUrl,
-        description: meta.description,
+        description: PUBLIC_ROUTES[0].descriptionBn,
         foundingDate: '2020',
         founder: {
           '@type': 'Person',
@@ -206,8 +243,8 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       {
         '@type': 'WebSite',
         '@id': `${origin}/#website`,
-        name: meta.title,
-        url: canonicalUrl,
+        name: `${ACADEMY_NAME_EN} | ${ACADEMY_NAME_BN}`,
+        url: homeUrl,
         inLanguage: ['bn', 'en', 'ar'],
         publisher: {
           '@id': `${origin}/#organization`,
@@ -215,10 +252,42 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       },
     ];
 
-    if (courses.length > 0) {
+    if (route.key !== 'home') {
+      graph.push({
+        '@type': route.schemaType,
+        '@id': `${canonicalUrl}#webpage`,
+        url: canonicalUrl,
+        name: title,
+        description,
+        isPartOf: { '@id': `${origin}/#website` },
+        about: { '@id': `${origin}/#organization` },
+        inLanguage: lang,
+      });
+
+      graph.push({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: lang === 'en' ? 'Home' : 'মূল পাতা',
+            item: homeUrl,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: lang === 'en' ? route.breadcrumbEn : route.breadcrumbBn,
+            item: canonicalUrl,
+          },
+        ],
+      });
+    }
+
+    if ((route.key === 'home' || route.key === 'courses') && courses.length > 0) {
       graph.push({
         '@type': 'ItemList',
         name: lang === 'en' ? 'Online Quran Courses' : 'অনলাইন কুরআন কোর্সসমূহ',
+        url: `${origin}/courses`,
         itemListElement: courses.slice(0, 12).map((course, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
@@ -231,10 +300,10 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
                 : course.descriptionBn,
             provider: {
               '@type': 'EducationalOrganization',
-              name: meta.orgName,
-              sameAs: canonicalUrl,
+              name: ACADEMY_NAME_EN,
+              sameAs: homeUrl,
             },
-            inLanguage: lang === 'en' ? 'en' : lang === 'ar' ? 'ar' : 'bn',
+            inLanguage: lang,
             hasCourseInstance: {
               '@type': 'CourseInstance',
               courseMode: 'online',
@@ -244,11 +313,32 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       });
     }
 
-    if (packages.length > 0) {
+    if ((route.key === 'home' || route.key === 'teachers') && teachers.length > 0) {
+      graph.push({
+        '@type': 'ItemList',
+        name: lang === 'en' ? 'Qualified Teachers & Muallimah' : 'আমাদের শিক্ষকবৃন্দ',
+        url: `${origin}/teachers`,
+        itemListElement: teachers.slice(0, 12).map((teacher, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'Person',
+            name: lang === 'en' ? teacher.nameEn : teacher.nameBn,
+            jobTitle: lang === 'en' ? teacher.roleEn : teacher.roleBn,
+            worksFor: { '@id': `${origin}/#organization` },
+          },
+        })),
+      });
+    }
+
+    if ((route.key === 'home' || route.key === 'packages') && packages.length > 0) {
       graph.push({
         '@type': 'OfferCatalog',
-        name: lang === 'en' ? 'Study Packages & Trial Class' : 'পড়াশোনার প্যাকেজ ও ট্রায়াল ক্লাস',
-        url: `${canonicalUrl}#packages`,
+        name:
+          lang === 'en'
+            ? 'Study Packages & Trial Class'
+            : 'কোর্স ফি ও প্যাকেজসমূহ',
+        url: `${origin}/fees`,
         itemListElement: packages.slice(0, 8).map((pkg) => ({
           '@type': 'Offer',
           name: lang === 'en' ? pkg.titleEn : pkg.titleBn,
@@ -262,27 +352,78 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       });
     }
 
-    if (articles.length > 0) {
+    if (route.key === 'trial') {
+      graph.push({
+        '@type': 'Service',
+        name:
+          lang === 'en'
+            ? 'Free 1-to-1 Trial Quran Class'
+            : 'বিনামূল্যে ১-টু-১ ট্রায়াল ক্লাস',
+        serviceType: 'Online Quran Trial Class',
+        provider: { '@id': `${origin}/#organization` },
+        areaServed: 'Worldwide',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+          url: `${origin}/free-trial`,
+        },
+      });
+    }
+
+    if (route.key === 'testimonials' && testimonials.length > 0) {
+      graph.push({
+        '@type': 'ItemList',
+        name:
+          lang === 'en'
+            ? 'Parent & Student Testimonials'
+            : 'অভিভাবক ও শিক্ষার্থীদের মতামত',
+        url: `${origin}/testimonials`,
+        itemListElement: testimonials.slice(0, 10).map((tm, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'Review',
+            itemReviewed: { '@id': `${origin}/#organization` },
+            reviewBody: lang === 'en' ? tm.quoteEn : tm.quoteBn,
+            author: {
+              '@type': 'Person',
+              name: lang === 'en' ? tm.authorEn : tm.authorBn,
+            },
+            reviewRating: {
+              '@type': 'Rating',
+              ratingValue: '5',
+              bestRating: '5',
+            },
+          },
+        })),
+      });
+    }
+
+    if ((route.key === 'home' || route.key === 'resources') && articles.length > 0) {
       graph.push({
         '@type': 'Blog',
-        name: lang === 'en' ? 'Islamic Resources & Tajweed Guides' : 'ব্লগ ও ইসলামিক শিক্ষাসামগ্রী',
-        url: `${canonicalUrl}#resources`,
+        name:
+          lang === 'en'
+            ? 'Blog & Islamic Learning Resources'
+            : 'ব্লগ ও ইসলামিক শিক্ষাসামগ্রী',
+        url: `${origin}/blog`,
         publisher: { '@id': `${origin}/#organization` },
         blogPost: articles.slice(0, 8).map((art) => ({
           '@type': 'BlogPosting',
           headline: lang === 'en' ? art.titleEn : art.titleBn,
           description: lang === 'en' ? art.excerptEn : art.excerptBn,
-          inLanguage: lang === 'en' ? 'en' : lang === 'ar' ? 'ar' : 'bn',
+          inLanguage: lang,
           author: {
             '@type': 'Organization',
-            name: (lang === 'en' ? art.authorEn : art.authorBn) || meta.orgName,
+            name: (lang === 'en' ? art.authorEn : art.authorBn) || ACADEMY_NAME_EN,
           },
           publisher: { '@id': `${origin}/#organization` },
         })),
       });
     }
 
-    if (faqs.length > 0) {
+    if (route.key === 'home' && faqs.length > 0) {
       graph.push({
         '@type': 'FAQPage',
         mainEntity: faqs.slice(0, 12).map((faq) => ({
@@ -308,7 +449,19 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       '@context': 'https://schema.org',
       '@graph': graph,
     });
-  }, [lang, siteSettings, courses, packages, articles, faqs]);
+  }, [
+    lang,
+    activeRoute,
+    isNotFound,
+    isPrivateModalOpen,
+    siteSettings,
+    courses,
+    teachers,
+    testimonials,
+    packages,
+    articles,
+    faqs,
+  ]);
 
   return null;
 };

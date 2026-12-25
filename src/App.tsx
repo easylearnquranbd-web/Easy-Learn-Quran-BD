@@ -64,6 +64,12 @@ import { AuthModal } from './components/AuthModal';
 import { PortalModal } from './components/PortalModal';
 import { Reveal } from './components/Reveal';
 import { SeoHead } from './components/SeoHead';
+import { NotFoundView } from './components/NotFoundView';
+import {
+  getRouteByPath,
+  getRouteBySectionId,
+  normalizePathname,
+} from './seo/routes';
 
 function AppContent() {
   const [lang, setLang] = useState<Language>('bn');
@@ -97,6 +103,33 @@ function AppContent() {
   const [portalOpen, setPortalOpen] = useState(false);
   const [portalInitialTab, setPortalInitialTab] = useState<'student' | 'admin'>('student');
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/'
+  );
+  const activeRoute = getRouteByPath(currentPath);
+  const isNotFound = !activeRoute;
+
+  // Sync browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPath(normalizePathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Scroll smoothly to the corresponding section when visiting a clean public route directly
+  useEffect(() => {
+    if (!activeRoute) return;
+    if (activeRoute.key === 'home') return;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(activeRoute.sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [activeRoute?.path]);
 
   // Update HTML lang and direction when switching বাংলা / EN
   useEffect(() => {
@@ -443,7 +476,61 @@ function AppContent() {
     }
   };
 
+  const navigateToPath = (nextPath: string, sectionId?: string) => {
+    const cleanPath = normalizePathname(nextPath);
+    if (window.location.pathname !== cleanPath) {
+      window.history.pushState(null, '', cleanPath);
+    }
+    setCurrentPath(cleanPath);
+    const targetSection = sectionId || getRouteByPath(cleanPath)?.sectionId || 'home';
+    window.setTimeout(() => {
+      if (targetSection === 'home') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        const el = document.getElementById(targetSection);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  };
+
   const handleNavigate = (sectionId: string) => {
+    const matchedRoute = getRouteBySectionId(sectionId);
+    if (matchedRoute) {
+      const cleanPath = matchedRoute.path;
+      const wasNotFound = !getRouteByPath(currentPath);
+      if (window.location.pathname !== cleanPath) {
+        window.history.pushState(null, '', cleanPath);
+      }
+      setCurrentPath(cleanPath);
+      const performScroll = () => {
+        if (sectionId === 'home') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      if (wasNotFound) {
+        window.setTimeout(performScroll, 80);
+      } else {
+        performScroll();
+      }
+      return;
+    }
+
+    // Secondary on-page anchors (e.g. routine, admission, gallery, faq)
+    if (!getRouteByPath(currentPath)) {
+      window.history.pushState(null, '', `/#${sectionId}`);
+      setCurrentPath('/');
+      window.setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+      return;
+    }
+
     if (sectionId === 'home') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -509,8 +596,13 @@ function AppContent() {
       </a>
       <SeoHead
         lang={lang}
+        activeRoute={activeRoute}
+        isNotFound={isNotFound}
+        isPrivateModalOpen={portalOpen || authModalOpen}
         siteSettings={siteSettings}
         courses={courses}
+        teachers={teachers}
+        testimonials={testimonials}
         packages={packages}
         articles={articles}
         faqs={faqs}
@@ -568,6 +660,14 @@ function AppContent() {
       />
 
       <main id="main-content" className="flex-1">
+        {isNotFound ? (
+          <NotFoundView
+            lang={lang}
+            invalidPath={currentPath}
+            onNavigatePath={navigateToPath}
+          />
+        ) : (
+        <>
         <HeroSlider
           lang={lang}
           siteSettings={siteSettings}
@@ -651,6 +751,8 @@ function AppContent() {
           onOpenPortal={handleOpenPortal}
           onNavigate={handleNavigate}
         />
+        </>
+        )}
       </main>
 
       {/* Notice Detail Modal */}
