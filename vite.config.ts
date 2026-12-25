@@ -27,6 +27,25 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'sitemap-xml-content-type',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url?.split('?')[0] === '/sitemap.xml') {
+              res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+            }
+            next();
+          });
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use((req, res, next) => {
+            if (req.url?.split('?')[0] === '/sitemap.xml') {
+              res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+            }
+            next();
+          });
+        },
+      },
     ],
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
