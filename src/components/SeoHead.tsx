@@ -108,7 +108,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
   useEffect(() => {
     const origin = SITE_ORIGIN;
     const homeUrl = `${origin}/`;
-    const logoUrl = `${origin}/assets/aistudio/logo_5b941c92.png`;
+    const logoUrl = `${origin}/assets/aistudio/Easy_Learn_Quran_BD_logo__1__d2c8d0c5.png`;
     const ogBannerUrl = `${origin}/assets/og-banner.jpg`;
 
     // Private dashboards, login modals, and 404 pages are strictly excluded from indexing

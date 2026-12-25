@@ -2228,8 +2228,8 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 items-start pb-9 border-b border-white/15">
             {/* Column 1: Academy Identity & Socials */}
             <div className="sm:col-span-2 lg:col-span-4 space-y-3.5">
-              <div className="bg-white rounded-xl px-3.5 py-2.5 inline-block max-w-full shadow-sm">
-                <AcademyLogo className="w-full max-w-[290px] sm:max-w-[310px] h-auto" />
+              <div className="bg-white rounded-xl px-2.5 py-2 inline-block max-w-full shadow-sm">
+                <AcademyLogo className="w-full max-w-[310px] sm:max-w-[350px] h-auto" />
               </div>
               <p className="text-[13.5px] text-white/80 max-w-sm leading-relaxed">
                 {footerNote}

@@ -294,7 +294,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       >
         {/* Brand Top Header */}
         <div className="bg-white px-5 py-3.5 border-b border-emerald-950/10 flex items-center justify-between gap-3">
-          <AcademyLogo className="w-full max-w-[300px] h-auto" />
+          <AcademyLogo className="w-full min-w-0 max-w-[360px] h-auto" />
           <button
             type="button"
             onClick={onClose}

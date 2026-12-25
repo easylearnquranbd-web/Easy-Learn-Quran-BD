@@ -2340,9 +2340,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Desktop Emerald Sidebar */}
-        <aside className="hidden lg:flex flex-col w-[265px] shrink-0 bg-gradient-to-b from-[#012e17] via-[#024523] to-[#012512] text-white border-r border-[#ebb834]/25">
-          <div className="p-4 border-b border-white/10">
-            <div className="bg-white rounded-xl px-2.5 py-2 shadow-sm">
+        <aside className="hidden lg:flex flex-col w-[278px] shrink-0 bg-gradient-to-b from-[#012e17] via-[#024523] to-[#012512] text-white border-r border-[#ebb834]/25">
+          <div className="p-3.5 border-b border-white/10">
+            <div className="bg-white rounded-xl px-2 py-1.5 shadow-sm">
               <AcademyLogo className="w-full h-auto" />
             </div>
             <div className="mt-3 flex items-center gap-2 text-[12px] text-[#f5cb4f] font-bold">

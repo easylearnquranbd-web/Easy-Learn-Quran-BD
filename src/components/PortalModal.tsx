@@ -297,8 +297,8 @@ export const PortalModal: React.FC<PortalModalProps> = ({
         {/* Student Header */}
         <div className="bg-gradient-to-r from-[#013118] via-[#024523] to-[#013118] text-white px-4 sm:px-7 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4 border-b-2 border-[#ebb834] shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="bg-white rounded-lg px-2.5 py-1.5 shrink-0 hidden md:block shadow-xs">
-              <AcademyLogo className="w-[185px] h-auto" />
+            <div className="bg-white rounded-lg px-2 py-1.5 shrink-0 hidden md:block shadow-xs">
+              <AcademyLogo className="w-[240px] lg:w-[300px] h-auto" />
             </div>
             <div className="min-w-0">
               <h2 className="text-[19px] sm:text-[21px] font-bold truncate">

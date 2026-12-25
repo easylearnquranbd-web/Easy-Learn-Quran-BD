@@ -211,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Row 2: Crisp White Brand Identity Band */}
       <div className="w-full bg-gradient-to-b from-white to-[#fbfcf9] py-2.5 sm:py-3">
         <div className="max-w-[1280px] mx-auto px-3 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-4 lg:gap-6">
-          {/* Exact Official Academy Horizontal Logo Banner (551x107) */}
+          {/* Exact Official Academy Horizontal Logo Banner (1400x210) */}
           <button
             type="button"
             onClick={() => handleLinkClick('home')}
@@ -222,14 +222,14 @@ export const Header: React.FC<HeaderProps> = ({
               {t.brandTitle} — {t.brandTagline}
             </span>
             <img
-              src="/assets/aistudio/logo_5b941c92.png"
+              src="/assets/aistudio/Easy_Learn_Quran_BD_logo__1__d2c8d0c5.png"
               alt="সহজ কুরআন শিক্ষা বাংলাদেশ — Easy Learn Quran Bangladesh"
-              width={551}
-              height={107}
+              width={1400}
+              height={210}
               decoding="async"
               fetchPriority="high"
               referrerPolicy="no-referrer"
-              className="block w-full max-w-[390px] sm:max-w-[440px] md:max-w-[380px] lg:max-w-[500px] xl:max-w-[551px] h-auto object-contain select-none transition-opacity duration-200 group-hover:opacity-95"
+              className="block w-full max-w-[360px] sm:max-w-[460px] md:max-w-[420px] lg:max-w-[540px] xl:max-w-[620px] h-auto object-contain select-none mix-blend-multiply transition-opacity duration-200 group-hover:opacity-95"
             />
           </button>
 

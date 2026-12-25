@@ -40,7 +40,7 @@ ${urlEntries}
 export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown> {
   const canonicalUrl = getCanonicalUrl(route);
   const homeUrl = `${SITE_ORIGIN}/`;
-  const logoUrl = `${SITE_ORIGIN}/assets/aistudio/logo_5b941c92.png`;
+  const logoUrl = `${SITE_ORIGIN}/assets/aistudio/Easy_Learn_Quran_BD_logo__1__d2c8d0c5.png`;
   const ogBannerUrl = `${SITE_ORIGIN}/assets/og-banner.jpg`;
 
   const graph: Record<string, unknown>[] = [
