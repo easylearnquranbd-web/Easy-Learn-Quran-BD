@@ -37,8 +37,10 @@ export class ErrorBoundary extends React.Component<
             <h2 className="text-xl font-bold text-[#122119] mb-2">
               দুঃখিত, পৃষ্ঠাটি লোড করা যায়নি
             </h2>
-            <p className="text-sm text-slate-600 mb-6 leading-relaxed break-words">
-              {this.state.message}
+            <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+              {this.state.message && !this.state.message.trim().startsWith('{') && this.state.message.length <= 160
+                ? this.state.message
+                : 'একটি অপ্রত্যাশিত ত্রুটি ঘটেছে। অনুগ্রহ করে পৃষ্ঠাটি পুনরায় লোড করে চেষ্টা করুন।'}
             </p>
             <button
               type="button"

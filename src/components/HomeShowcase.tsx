@@ -132,7 +132,7 @@ export const HomeShowcase: React.FC<HomeShowcaseProps> = ({
   };
 
   return (
-    <section className="w-full relative overflow-hidden bg-gradient-to-b from-[#fbfaf2] via-[#f4f8f3] to-[#fbfaf2] py-10 sm:py-16 border-b border-emerald-900/12">
+    <section className="w-full relative overflow-hidden islamic-surface-pearl py-10 sm:py-16 border-b border-emerald-900/12">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 islamic-lattice-light opacity-90"
@@ -161,7 +161,7 @@ export const HomeShowcase: React.FC<HomeShowcaseProps> = ({
                 {cornerCards.map((card, idx) => {
                   const Icon = card.icon;
                   return (
-                    <Reveal key={card.id} delay={idx * 70}>
+                    <Reveal key={card.id} delay={idx * 70} variant="scale">
                       <button
                         type="button"
                         onClick={card.onClick}
@@ -212,7 +212,7 @@ export const HomeShowcase: React.FC<HomeShowcaseProps> = ({
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {spotlightCourses.map((item, idx) => (
-              <Reveal key={`${item.title}-${idx}`} delay={idx * 75}>
+              <Reveal key={`${item.title}-${idx}`} delay={idx * 75} variant="scale">
                 <button
                   type="button"
                   onClick={() => handleCardClick(item.id)}

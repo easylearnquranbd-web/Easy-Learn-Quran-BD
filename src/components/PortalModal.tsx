@@ -28,11 +28,15 @@ import { AdminDashboard } from './AdminDashboard';
 import { DAY_LABELS } from '../data/starterContent';
 import type {
   Admission,
+  Article,
   Course,
   FaqItem,
+  FeePackage,
+  GalleryItem,
   Language,
   LiveClass,
   Notice,
+  PolicyDoc,
   SiteSettings,
   StudentProgress,
   Teacher,
@@ -51,6 +55,10 @@ interface PortalModalProps {
   teachers: Teacher[];
   testimonials: Testimonial[];
   faqs: FaqItem[];
+  packages: FeePackage[];
+  articles: Article[];
+  gallery: GalleryItem[];
+  policies: PolicyDoc[];
   siteSettings: SiteSettings;
   onRefreshPublicData: () => Promise<void>;
   onJoinLiveClass: (cls: LiveClass) => void;
@@ -70,18 +78,30 @@ export const PortalModal: React.FC<PortalModalProps> = ({
   teachers,
   testimonials,
   faqs,
+  packages,
+  articles,
+  gallery,
+  policies,
   siteSettings,
   onRefreshPublicData,
   onJoinLiveClass,
   onClose,
 }) => {
   const isEn = lang === 'en';
-  const [viewAsStudent, setViewAsStudent] = useState(!isAdmin);
+  const [viewAsStudent, setViewAsStudent] = useState(!(isAdmin && initialTab !== 'student'));
+  const prevIsAdminRef = useRef(isAdmin);
   const [activeTab, setActiveTab] = useState<StudentTab>('my-progress');
   const [loading, setLoading] = useState(false);
   const [practicingId, setPracticingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!prevIsAdminRef.current && isAdmin && initialTab === 'admin') {
+      setViewAsStudent(false);
+    }
+    prevIsAdminRef.current = isAdmin;
+  }, [isAdmin, initialTab]);
 
   const [myProgress, setMyProgress] = useState<StudentProgress[]>([]);
   const [myAdmissions, setMyAdmissions] = useState<Admission[]>([]);
@@ -199,6 +219,10 @@ export const PortalModal: React.FC<PortalModalProps> = ({
         teachers={teachers}
         testimonials={testimonials}
         faqs={faqs}
+        packages={packages}
+        articles={articles}
+        gallery={gallery}
+        policies={policies}
         siteSettings={siteSettings}
         onRefreshPublicData={onRefreshPublicData}
         onSwitchToStudentView={() => setViewAsStudent(true)}
@@ -267,7 +291,7 @@ export const PortalModal: React.FC<PortalModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[1120px] bg-[#f5f7f5] rounded-2xl overflow-hidden shadow-2xl border border-emerald-900/20 flex flex-col max-h-[94dvh] sm:max-h-[92vh]"
+        className="w-full max-w-[1120px] bg-[#f5f7f5] rounded-2xl overflow-hidden shadow-2xl border border-emerald-900/20 flex flex-col max-h-[96dvh] sm:max-h-[92dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Student Header */}
@@ -560,27 +584,34 @@ export const PortalModal: React.FC<PortalModalProps> = ({
                         </p>
                       )}
                     </div>
-                    <span
-                      className={`text-[13px] font-bold px-3.5 py-1.5 rounded-full ${
-                        adm.status === 'approved'
-                          ? 'bg-[#036635]/10 text-[#036635]'
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {adm.status === 'approved' && user.studentId && (
+                        <span className="text-[12.5px] font-bold px-3 py-1 rounded-full bg-[#eef6f0] border border-[#036635]/25 text-[#024523]">
+                          ID: {user.studentId}
+                        </span>
+                      )}
+                      <span
+                        className={`text-[13px] font-bold px-3.5 py-1.5 rounded-full ${
+                          adm.status === 'approved'
+                            ? 'bg-[#036635]/10 text-[#036635]'
+                            : adm.status === 'rejected'
+                            ? 'bg-[#a80c24]/10 text-[#a80c24]'
+                            : 'bg-[#ebb834]/25 text-[#6b4f06]'
+                        }`}
+                      >
+                        {adm.status === 'approved'
+                          ? isEn
+                            ? 'Approved'
+                            : 'অনুমোদিত'
                           : adm.status === 'rejected'
-                          ? 'bg-[#a80c24]/10 text-[#a80c24]'
-                          : 'bg-[#ebb834]/25 text-[#6b4f06]'
-                      }`}
-                    >
-                      {adm.status === 'approved'
-                        ? isEn
-                          ? 'Approved'
-                          : 'অনুমোদিত'
-                        : adm.status === 'rejected'
-                        ? isEn
-                          ? 'Declined'
-                          : 'প্রত্যাখ্যাত'
-                        : isEn
-                        ? 'Pending'
-                        : 'অপেক্ষমাণ'}
-                    </span>
+                          ? isEn
+                            ? 'Declined'
+                            : 'প্রত্যাখ্যাত'
+                          : isEn
+                          ? 'Pending'
+                          : 'অপেক্ষমাণ'}
+                      </span>
+                    </div>
                   </div>
                 ))
               )}
@@ -603,7 +634,7 @@ export const PortalModal: React.FC<PortalModalProps> = ({
                   >
                     <div>
                       <p className="text-[12.5px] font-bold text-[#a80c24]">
-                        {DAY_LABELS[cls.dayOfWeek][lang]} · {cls.timeBst} BST
+                        {DAY_LABELS[cls.dayOfWeek]?.[lang] || cls.dayOfWeek} · {cls.timeBst} BST
                       </p>
                       <h4 className="text-[17px] font-bold text-[#122119] mt-1">
                         {isEn ? cls.titleEn : cls.titleBn}
@@ -641,10 +672,13 @@ export const PortalModal: React.FC<PortalModalProps> = ({
               <div className="grid sm:grid-cols-2 gap-4 text-[14px]">
                 <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">
                   <p className="text-[12px] text-slate-500 font-semibold">
-                    {isEn ? 'Student User ID' : 'ইউজার আইডি'}
+                    {isEn ? 'Student Serial / ID' : 'শিক্ষার্থী আইডি (User ID)'}
                   </p>
                   <p className="font-bold text-[#102319] mt-0.5">
-                    {user.studentId || (isEn ? 'Google Account' : 'Google অ্যাকাউন্ট')}
+                    {user.studentId ||
+                      (isEn
+                        ? 'Will be issued on approval (ELQBD-...)'
+                        : 'অনুমোদনের পর তৈরি হবে (ELQBD-...)')}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">

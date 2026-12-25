@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  ChevronDown,
   GraduationCap,
   Home,
   LayoutDashboard,
@@ -44,29 +45,102 @@ export const Header: React.FC<HeaderProps> = ({
   const t = TRANSLATIONS[lang];
   const helplinePhone = siteSettings?.helplinePhone || '+8801518-494454';
   const helplineTel = helplinePhone.replace(/[^0-9+]/g, '');
-  const officialEmail = siteSettings?.officialEmail || 'easylearnquranbd@gmail.com';
+  const rawOfficialEmail = (siteSettings?.officialEmail || 'easylearnquranbd@gmail.com').trim();
+  const officialEmail = /^[^\s@?#&]+@[^\s@?#&]+\.[^\s@?#&]+$/.test(rawOfficialEmail)
+    ? rawOfficialEmail
+    : 'easylearnquranbd@gmail.com';
   const establishedText =
     lang === 'en'
       ? siteSettings?.establishedEn || t.established
       : siteSettings?.establishedBn || t.established;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [tickerPaused, setTickerPaused] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const updateProgress = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - window.innerHeight;
+      if (total <= 0) {
+        setScrollProgress(0);
+        return;
+      }
+      setScrollProgress(Math.min(1, Math.max(0, window.scrollY / total)));
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMoreOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const urgentNotices = notices.filter((n) => n.isUrgent);
   const tickerItems = urgentNotices.length > 0 ? urgentNotices : notices.slice(0, 3);
 
-  const navLinks = [
+  const primaryLinks = [
     { id: 'home', label: t.nav.home, icon: true },
     { id: 'about', label: t.nav.about },
     { id: 'courses', label: t.nav.courses },
-    { id: 'routine', label: t.nav.routine },
-    { id: 'notices', label: t.nav.notices },
+    { id: 'packages', label: t.nav.packages },
+    { id: 'trial', label: t.nav.trial },
+  ];
+
+  const trailingLinks = [
     { id: 'admission', label: t.nav.admission },
     { id: 'contact', label: t.nav.contact },
   ];
 
+  const moreGroups = [
+    {
+      heading: lang === 'en' ? 'Academy & Learning' : lang === 'ar' ? 'الأكاديمية والتعليم' : 'একাডেমি ও শিক্ষা',
+      items: [
+        { id: 'routine', label: t.nav.routine },
+        { id: 'how-it-works', label: t.nav.howItWorks },
+        { id: 'methodology', label: t.nav.methodology },
+        { id: 'teachers', label: t.nav.teachers },
+        { id: 'student-progress', label: t.nav.progress },
+      ],
+    },
+    {
+      heading: lang === 'en' ? 'Community & Resources' : lang === 'ar' ? 'المجتمع والمصادر' : 'রিসোর্স ও কমিউনিটি',
+      items: [
+        { id: 'notices', label: t.nav.notices },
+        { id: 'resources', label: t.nav.resources },
+        { id: 'gallery', label: t.nav.gallery },
+        { id: 'testimonials', label: t.nav.testimonials },
+        { id: 'faq', label: t.nav.faq },
+        { id: 'join-us', label: t.nav.joinUs },
+      ],
+    },
+  ];
+
   const handleLinkClick = (id: string) => {
     setMobileMenuOpen(false);
+    setMoreOpen(false);
     onNavigate(id);
   };
 
@@ -143,14 +217,16 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center justify-center md:justify-start text-left cursor-pointer group min-w-0 max-w-full"
             aria-label={t.brandTitle}
           >
-            <h1 className="sr-only">
+            <span className="sr-only">
               {t.brandTitle} — {t.brandTagline}
-            </h1>
+            </span>
             <img
               src="/assets/aistudio/logo_5b941c92.png"
               alt="সহজ কুরআন শিক্ষা বাংলাদেশ — Easy Learn Quran Bangladesh"
               width={551}
               height={107}
+              decoding="async"
+              fetchPriority="high"
               referrerPolicy="no-referrer"
               className="block w-full max-w-[390px] sm:max-w-[440px] md:max-w-[380px] lg:max-w-[500px] xl:max-w-[551px] h-auto object-contain select-none transition-opacity duration-200 group-hover:opacity-95"
             />
@@ -162,29 +238,29 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenPortal(isAdmin ? 'admin' : 'student')}
-                className="btn-gold-shimmer inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 md:px-4 lg:px-6 py-2 md:py-2.5 rounded-full bg-gradient-to-r from-[#ebb834] via-[#f4c94b] to-[#ebb834] hover:from-[#e0ab25] hover:to-[#d9a422] text-[#122119] font-bold text-[13.5px] md:text-[13.5px] lg:text-[15px] shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-gold-shimmer min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 md:px-4 lg:px-6 py-2 md:py-2.5 rounded-full bg-gradient-to-r from-[#ebb834] via-[#f4c94b] to-[#ebb834] hover:from-[#e0ab25] hover:to-[#d9a422] text-[#122119] font-bold text-[12.5px] sm:text-[13.5px] lg:text-[15px] shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <LayoutDashboard className="w-4 h-4 shrink-0" />
-                {t.dashboardBtn}
+                <LayoutDashboard className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <span className="truncate">{t.dashboardBtn}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onOpenAuth}
-                className="btn-gold-shimmer inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 md:px-4 lg:px-6 py-2 md:py-2.5 rounded-full bg-gradient-to-r from-[#ebb834] via-[#f4c94b] to-[#ebb834] hover:from-[#e0ab25] hover:to-[#d9a422] text-[#122119] font-bold text-[13.5px] md:text-[13.5px] lg:text-[15px] shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-gold-shimmer min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 md:px-4 lg:px-6 py-2 md:py-2.5 rounded-full bg-gradient-to-r from-[#ebb834] via-[#f4c94b] to-[#ebb834] hover:from-[#e0ab25] hover:to-[#d9a422] text-[#122119] font-bold text-[12.5px] sm:text-[13.5px] lg:text-[15px] shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <LogIn className="w-4 h-4 shrink-0" />
-                {t.loginBtn}
+                <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                <span className="truncate">{t.loginBtn}</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => handleLinkClick('admission')}
-              className="btn-crimson-hover inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 md:px-4 lg:px-6 py-2 md:py-2.5 rounded-full bg-gradient-to-r from-[#a50c24] to-[#88091c] hover:from-[#92091e] hover:to-[#700616] text-white font-bold text-[13.5px] md:text-[13.5px] lg:text-[15px] shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-crimson-hover min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 md:px-4 lg:px-6 py-2 md:py-2.5 rounded-full bg-gradient-to-r from-[#a50c24] to-[#88091c] hover:from-[#92091e] hover:to-[#700616] text-white font-bold text-[12.5px] sm:text-[13.5px] lg:text-[15px] shadow-sm cursor-pointer whitespace-nowrap"
             >
-              <GraduationCap className="w-4 h-4 shrink-0" />
-              {t.admissionBtn}
+              <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">{t.admissionBtn}</span>
             </button>
           </div>
         </div>
@@ -196,27 +272,109 @@ export const Header: React.FC<HeaderProps> = ({
         aria-label="Primary navigation"
       >
         <div className="max-w-[1280px] mx-auto px-3 sm:px-6 h-12 flex items-center justify-between gap-4">
-          {/* Desktop & Tablet nav links */}
-          <div className="hidden md:flex items-center gap-0.5 lg:gap-2 overflow-x-auto no-scrollbar">
-            {navLinks.map((item) => (
-              <button
+          {/* Desktop nav links with accessible More dropdown */}
+          <div className="hidden lg:flex items-center gap-1 xl:gap-1.5">
+            {primaryLinks.map((item) => (
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => handleLinkClick(item.id)}
-                className="relative group inline-flex items-center gap-1.5 px-2.5 lg:px-4 h-12 text-[14px] lg:text-[15px] font-semibold text-white hover:bg-[#024825]/65 hover:text-[#f7d87c] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleLinkClick(item.id);
+                }}
+                className="relative group inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 h-12 text-[13.5px] lg:text-[14.5px] font-semibold text-white hover:bg-[#024825]/65 hover:text-[#f7d87c] transition-colors whitespace-nowrap shrink-0"
               >
                 {item.icon && <Home className="w-4 h-4" />}
                 {item.label}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 left-2.5 right-2.5 lg:left-3 lg:right-3 h-[2px] bg-[#f5c842] scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-center rounded-full"
+                  className="pointer-events-none absolute bottom-0 left-2.5 right-2.5 h-[2px] bg-[#f5c842] scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-center rounded-full"
+                />
+              </a>
+            ))}
+
+            {/* More Dropdown */}
+            <div ref={moreRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((prev) => !prev)}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                className={`relative group inline-flex items-center gap-1 px-2.5 lg:px-3.5 h-12 text-[13.5px] lg:text-[14.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  moreOpen
+                    ? 'bg-[#024825] text-[#f7d87c]'
+                    : 'text-white hover:bg-[#024825]/65 hover:text-[#f7d87c]'
+                }`}
+              >
+                <span>{t.nav.more}</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute bottom-0 left-2.5 right-2.5 h-[2px] bg-[#f5c842] transition-transform duration-200 origin-center rounded-full ${
+                    moreOpen ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                  }`}
                 />
               </button>
+
+              {moreOpen && (
+                <div
+                  role="menu"
+                  className={`animate-modal-in absolute top-full mt-0 w-[440px] max-w-[calc(100vw-2rem)] bg-white text-[#122119] rounded-b-2xl border-x border-b border-emerald-900/15 border-t-[3px] border-t-[#ebb834] shadow-[0_20px_45px_-12px_rgba(1,49,24,0.35)] p-5 z-50 ${
+                    lang === 'ar' ? 'right-0' : 'left-0'
+                  }`}
+                >
+                  <div className="grid grid-cols-2 gap-5">
+                    {moreGroups.map((group) => (
+                      <div key={group.heading}>
+                        <p className="text-[12.5px] font-bold text-[#a80c24] pb-2 mb-2 border-b border-emerald-900/10">
+                          {group.heading}
+                        </p>
+                        <div className="space-y-0.5">
+                          {group.items.map((sub) => (
+                            <a
+                              key={sub.id}
+                              href={`#${sub.id}`}
+                              role="menuitem"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                handleLinkClick(sub.id);
+                              }}
+                              className="block w-full text-left px-2.5 py-2 rounded-lg text-[13.5px] font-semibold text-[#162b20] hover:bg-[#edf5ef] hover:text-[#036635] transition-colors"
+                            >
+                              {sub.label}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {trailingLinks.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleLinkClick(item.id);
+                }}
+                className="relative group inline-flex items-center gap-1.5 px-2.5 lg:px-3.5 h-12 text-[13.5px] lg:text-[14.5px] font-semibold text-white hover:bg-[#024825]/65 hover:text-[#f7d87c] transition-colors whitespace-nowrap shrink-0"
+              >
+                {item.label}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0 left-2.5 right-2.5 h-[2px] bg-[#f5c842] scale-x-0 group-hover:scale-x-100 transition-transform duration-200 origin-center rounded-full"
+                />
+              </a>
             ))}
           </div>
 
-          {/* Mobile left label + hamburger */}
-          <div className="flex md:hidden items-center justify-between w-full">
+          {/* Mobile & Tablet left label + hamburger */}
+          <div className="flex lg:hidden items-center justify-between w-full">
             <button
               type="button"
               onClick={() => handleLinkClick('home')}
@@ -239,20 +397,43 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Mobile dropdown */}
+        {/* Mobile & Tablet grouped dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-[#024d27] border-t border-white/10 px-4 py-3 space-y-1">
-            {navLinks.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleLinkClick(item.id)}
-                className="flex items-center gap-2 w-full text-left px-3 py-2.5 rounded-lg text-[15px] font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
-              >
-                {item.icon && <Home className="w-4 h-4 text-[#ebb834]" />}
-                {item.label}
-              </button>
+          <div className="lg:hidden bg-[#024d27] border-t border-white/10 px-4 py-3 space-y-3 max-h-[75dvh] overflow-y-auto">
+            <div className="grid grid-cols-2 gap-1">
+              {[...primaryLinks, ...trailingLinks].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleLinkClick(item.id)}
+                  className="flex items-center gap-1.5 w-full text-left px-3 py-2.5 rounded-lg text-[14px] font-semibold text-white hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  {item.id === 'home' && <Home className="w-3.5 h-3.5 text-[#ebb834] shrink-0" />}
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {moreGroups.map((group) => (
+              <div key={group.heading} className="pt-2 border-t border-white/10">
+                <p className="px-3 pb-1 text-[12px] font-bold text-[#f5df98]">
+                  {group.heading}
+                </p>
+                <div className="grid grid-cols-2 gap-1">
+                  {group.items.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => handleLinkClick(sub.id)}
+                      className="text-left px-3 py-2 rounded-lg text-[13.5px] font-medium text-white/90 hover:bg-white/10 hover:text-[#f7d87c] transition-colors cursor-pointer"
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ))}
+
             <div className="pt-2 border-t border-white/10 flex gap-2">
               <button
                 type="button"
@@ -272,8 +453,13 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
         )}
-        {/* Animated Gold Stripe */}
-        <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
+        {/* Animated Gold Stripe + Live Reading Progress Hairline */}
+        <div className="relative w-full h-[3px] islamic-gold-stripe" aria-hidden="true">
+          <div
+            className="scroll-progress-line absolute inset-0 bg-[#f9e69d]/90 shadow-[0_0_8px_rgba(249,230,157,0.75)]"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+          />
+        </div>
       </nav>
 
       {/* Row 4: Urgent Announcement Ticker Strip */}
@@ -285,7 +471,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => handleLinkClick('notices')}
             className="btn-crimson-hover inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-gradient-to-r from-[#a80c24] to-[#88091c] hover:from-[#92091e] hover:to-[#700616] text-white text-[12px] sm:text-[13px] font-bold shadow-xs cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Bell className="w-3.5 h-3.5 animate-live-soft" />
+            <Bell className="w-3.5 h-3.5" />
             {t.urgentLabel}
           </button>
 

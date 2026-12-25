@@ -1,18 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+export type RevealVariant = 'up' | 'left' | 'right' | 'scale';
+
 interface RevealProps {
   children: React.ReactNode;
   delay?: number;
+  variant?: RevealVariant;
   className?: string;
 }
 
+const VARIANT_CLASSES: Record<RevealVariant, string> = {
+  up: 'reveal-up',
+  left: 'reveal-left',
+  right: 'reveal-right',
+  scale: 'reveal-scale',
+};
+
 /**
- * Lightweight IntersectionObserver scroll-reveal wrapper.
+ * Lightweight IntersectionObserver scroll-reveal wrapper with dignified directional variants.
  * Falls back cleanly to visible if observer is unavailable or reduced motion is preferred.
  */
 export const Reveal: React.FC<RevealProps> = ({
   children,
   delay = 0,
+  variant = 'up',
   className = '',
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -41,7 +52,7 @@ export const Reveal: React.FC<RevealProps> = ({
           }
         }
       },
-      { threshold: 0.06, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px -24px 0px' }
     );
 
     observer.observe(node);
@@ -52,7 +63,7 @@ export const Reveal: React.FC<RevealProps> = ({
   return (
     <div
       ref={ref}
-      className={`reveal-base ${visible ? 'reveal-visible' : ''} ${className}`}
+      className={`reveal-base ${VARIANT_CLASSES[variant]} ${visible ? 'reveal-visible' : ''} ${className}`}
       style={delay > 0 ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}

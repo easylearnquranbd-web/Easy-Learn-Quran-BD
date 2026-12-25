@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   limit,
   query,
@@ -17,6 +18,7 @@ import {
   Award,
   Bell,
   BookOpen,
+  CalendarCheck,
   Check,
   CheckCircle2,
   Copy,
@@ -24,16 +26,21 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  FileText,
   Globe,
   GraduationCap,
+  HeartHandshake,
   HelpCircle,
+  Image as ImageIcon,
   Inbox,
   KeyRound,
+  Layers,
   LayoutDashboard,
   LogOut,
   Mail,
   MessageCircle,
   MessageSquareQuote,
+  Newspaper,
   Plus,
   Radio,
   Search,
@@ -54,38 +61,52 @@ import {
   createStudentAuthAccount,
   db,
   generateStudentId,
-  generateTemporaryPassword,
 } from '../firebase';
 import { AcademyLogo } from './AcademyLogo';
 import {
   DAY_LABELS,
   DEFAULT_SITE_SETTINGS,
+  STARTER_ARTICLES,
   STARTER_COURSES,
   STARTER_FAQS,
+  STARTER_GALLERY,
   STARTER_LIVE_CLASSES,
   STARTER_NOTICES,
+  STARTER_PACKAGES,
+  STARTER_POLICIES,
   STARTER_TEACHERS,
   STARTER_TESTIMONIALS,
 } from '../data/starterContent';
 import {
+  EMAIL_REGEX,
   FIELD_LIMITS,
   type Admission,
   type AdmissionStatus,
+  type Article,
+  type ArticleCategory,
   type BatchType,
   type ClassStatus,
   type Course,
   type CourseCategory,
   type DayOfWeek,
   type FaqItem,
+  type FeePackage,
+  type GalleryItem,
+  type GalleryMediaType,
   type Inquiry,
+  type JoinApplication,
+  type JoinStatus,
   type Language,
   type LiveClass,
   type Notice,
   type NoticeCategory,
+  type PolicyDoc,
   type SiteSettings,
   type StudentProgress,
   type Teacher,
   type Testimonial,
+  type TrialBooking,
+  type TrialStatus,
   type UserProfile,
 } from '../types';
 
@@ -98,6 +119,10 @@ export interface AdminDashboardProps {
   teachers: Teacher[];
   testimonials: Testimonial[];
   faqs: FaqItem[];
+  packages: FeePackage[];
+  articles: Article[];
+  gallery: GalleryItem[];
+  policies: PolicyDoc[];
   siteSettings: SiteSettings;
   onRefreshPublicData: () => Promise<void>;
   onSwitchToStudentView?: () => void;
@@ -108,14 +133,20 @@ type AdminTab =
   | 'overview'
   | 'students'
   | 'admissions'
+  | 'trials'
+  | 'joins'
   | 'progress'
   | 'site'
   | 'courses'
+  | 'packages'
   | 'classes'
   | 'notices'
+  | 'articles'
+  | 'gallery'
   | 'teachers'
   | 'testimonials'
   | 'faqs'
+  | 'policies'
   | 'inquiries';
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -127,6 +158,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   teachers,
   testimonials,
   faqs,
+  packages,
+  articles,
+  gallery,
+  policies,
   siteSettings,
   onRefreshPublicData,
   onSwitchToStudentView,
@@ -145,12 +180,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [admissions, setAdmissions] = useState<Admission[]>([]);
   const [progressList, setProgressList] = useState<StudentProgress[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [trialBookings, setTrialBookings] = useState<TrialBooking[]>([]);
+  const [joinApplications, setJoinApplications] = useState<JoinApplication[]>([]);
 
   // Search / filters
   const [studentSearch, setStudentSearch] = useState('');
   const [admissionSearch, setAdmissionSearch] = useState('');
   const [admissionFilter, setAdmissionFilter] = useState<'all' | AdmissionStatus>('all');
   const [inquiryFilter, setInquiryFilter] = useState<'all' | 'open' | 'resolved'>('all');
+  const [trialFilter, setTrialFilter] = useState<'all' | TrialStatus>('all');
+  const [joinFilter, setJoinFilter] = useState<'all' | JoinStatus>('all');
+  const [trialNoteDraft, setTrialNoteDraft] = useState<Record<string, string>>({});
+  const [trialTimeDraft, setTrialTimeDraft] = useState<Record<string, string>>({});
+  const [joinNoteDraft, setJoinNoteDraft] = useState<Record<string, string>>({});
 
   // --- Student Creation Form ---
   const [stName, setStName] = useState('');
@@ -164,11 +206,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [stCreateProgress, setStCreateProgress] = useState(true);
   const [stSubmitting, setStSubmitting] = useState(false);
 
-  // --- Auto-Issued Credential Modal (kept strictly in memory, never saved in Firestore) ---
+  // --- Issued Student ID / Credential Modal (kept strictly in memory, never saved in Firestore) ---
   const [issuedCredential, setIssuedCredential] = useState<{
     studentName: string;
     studentId: string;
-    tempPassword: string;
+    tempPassword?: string;
+    keepAdmissionPassword?: boolean;
     courseTitle: string;
     phone: string;
     email: string;
@@ -233,6 +276,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [clsUrl, setClsUrl] = useState('https://meet.google.com');
   const [clsStatus, setClsStatus] = useState<ClassStatus>('scheduled');
 
+  // Keep selected course IDs valid whenever Firestore courses list changes
+  useEffect(() => {
+    if (courses.length === 0) return;
+    if (!courses.some((c) => c.id === stCourseId)) setStCourseId(courses[0].id);
+    if (!courses.some((c) => c.id === progCourseId)) setProgCourseId(courses[0].id);
+    if (!courses.some((c) => c.id === clsCourseId)) setClsCourseId(courses[0].id);
+  }, [courses, stCourseId, progCourseId, clsCourseId]);
+
   // --- Notice Form ---
   const [editingNotice, setEditingNotice] = useState<Notice | null>(null);
   const [noticeTitleBn, setNoticeTitleBn] = useState('');
@@ -276,6 +327,64 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [faqABn, setFaqABn] = useState('');
   const [faqAEn, setFaqAEn] = useState('');
   const [faqOrder, setFaqOrder] = useState('1');
+
+  // --- Fee Package Form ---
+  const [editingPkg, setEditingPkg] = useState<FeePackage | null>(null);
+  const [pkgTitleBn, setPkgTitleBn] = useState('');
+  const [pkgTitleEn, setPkgTitleEn] = useState('');
+  const [pkgSubtitleBn, setPkgSubtitleBn] = useState('');
+  const [pkgSubtitleEn, setPkgSubtitleEn] = useState('');
+  const [pkgClassesBn, setPkgClassesBn] = useState('সপ্তাহে ৩ দিন');
+  const [pkgClassesEn, setPkgClassesEn] = useState('3 Days / Week');
+  const [pkgDurationBn, setPkgDurationBn] = useState('৩০–৪০ মিনিট');
+  const [pkgDurationEn, setPkgDurationEn] = useState('30–40 min');
+  const [pkgHadiyaBn, setPkgHadiyaBn] = useState('আলোচনা সাপেক্ষে');
+  const [pkgHadiyaEn, setPkgHadiyaEn] = useState('By Discussion');
+  const [pkgFeaturesBn, setPkgFeaturesBn] = useState('');
+  const [pkgFeaturesEn, setPkgFeaturesEn] = useState('');
+  const [pkgRecommended, setPkgRecommended] = useState(false);
+  const [pkgOrder, setPkgOrder] = useState('1');
+
+  // --- Article / Resource Form ---
+  const [editingArticle, setEditingArticle] = useState<Article | null>(null);
+  const [artTitleBn, setArtTitleBn] = useState('');
+  const [artTitleEn, setArtTitleEn] = useState('');
+  const [artCategory, setArtCategory] = useState<ArticleCategory>('article');
+  const [artExcerptBn, setArtExcerptBn] = useState('');
+  const [artExcerptEn, setArtExcerptEn] = useState('');
+  const [artBodyBn, setArtBodyBn] = useState('');
+  const [artBodyEn, setArtBodyEn] = useState('');
+  const [artAuthorBn, setArtAuthorBn] = useState('সহজ কুরআন শিক্ষা একাডেমিক প্যানেল');
+  const [artAuthorEn, setArtAuthorEn] = useState('Academic Panel');
+  const [artReadTimeBn, setArtReadTimeBn] = useState('৪ মিনিট পাঠ');
+  const [artReadTimeEn, setArtReadTimeEn] = useState('4 min read');
+  const [artDateLabel, setArtDateLabel] = useState(new Date().toLocaleDateString('bn-BD'));
+  const [artArabicVerse, setArtArabicVerse] = useState('');
+  const [artFeatured, setArtFeatured] = useState(false);
+  const [artOrder, setArtOrder] = useState('1');
+
+  // --- Gallery Form ---
+  const [editingGallery, setEditingGallery] = useState<GalleryItem | null>(null);
+  const [galTitleBn, setGalTitleBn] = useState('');
+  const [galTitleEn, setGalTitleEn] = useState('');
+  const [galCaptionBn, setGalCaptionBn] = useState('');
+  const [galCaptionEn, setGalCaptionEn] = useState('');
+  const [galMediaType, setGalMediaType] = useState<GalleryMediaType>('photo');
+  const [galCategoryBn, setGalCategoryBn] = useState('একাডেমি');
+  const [galCategoryEn, setGalCategoryEn] = useState('Academy');
+  const [galImageUrl, setGalImageUrl] = useState('/assets/og-banner.jpg');
+  const [galVideoUrl, setGalVideoUrl] = useState('');
+  const [galOrder, setGalOrder] = useState('1');
+
+  // --- Policy Form (edit one of the 5 official policies; slug stays locked) ---
+  const [editingPolicy, setEditingPolicy] = useState<PolicyDoc | null>(null);
+  const [polTitleBn, setPolTitleBn] = useState('');
+  const [polTitleEn, setPolTitleEn] = useState('');
+  const [polSummaryBn, setPolSummaryBn] = useState('');
+  const [polSummaryEn, setPolSummaryEn] = useState('');
+  const [polBodyBn, setPolBodyBn] = useState('');
+  const [polBodyEn, setPolBodyEn] = useState('');
+  const [polUpdatedLabel, setPolUpdatedLabel] = useState('সর্বশেষ হালনাগাদ: ২০২৫');
 
   const notify = (msg: string, type: 'ok' | 'err' = 'ok') => {
     if (toastTimerRef.current) {
@@ -323,6 +432,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return Math.min(500, Math.max(0, Math.round(parsed)));
   };
 
+  const normalizeSafeMediaUrl = (raw: string): string | null => {
+    const v = raw.trim();
+    if (!v || v.length > 500) return null;
+    if (/^\/[^/]/.test(v)) return v;
+    const candidate = /^http:\/\//i.test(v) ? `https://${v.slice(7)}` : v;
+    try {
+      const parsed = new URL(candidate);
+      return parsed.protocol === 'https:' ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const splitFeatureLines = (raw: string): string[] =>
+    raw
+      .split('\n')
+      .map((line) => line.trim().slice(0, 200))
+      .filter(Boolean)
+      .slice(0, 12);
+
   const copyText = (text: string, key: string) => {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(text).catch(() => {});
@@ -334,11 +463,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const loadAdminData = async () => {
     setLoading(true);
     try {
-      const [usersSnap, admSnap, progSnap, inqSnap] = await Promise.all([
+      const [usersSnap, admSnap, progSnap, inqSnap, trialSnap, joinSnap] = await Promise.all([
         getDocs(query(collection(db, 'users'), limit(100))),
         getDocs(query(collection(db, 'admissions'), limit(100))),
         getDocs(query(collection(db, 'progress'), limit(100))),
         getDocs(query(collection(db, 'inquiries'), limit(100))),
+        getDocs(query(collection(db, 'trialBookings'), limit(100))),
+        getDocs(query(collection(db, 'joinApplications'), limit(100))),
       ]);
 
       setStudents(
@@ -354,6 +485,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       );
       setInquiries(
         inqSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Inquiry, 'id'>) }))
+      );
+      setTrialBookings(
+        trialSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<TrialBooking, 'id'>) }))
+      );
+      setJoinApplications(
+        joinSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<JoinApplication, 'id'>) }))
       );
     } catch (err) {
       console.error('Admin data fetch error:', err);
@@ -372,13 +509,87 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     void loadAdminData();
   }, [user.uid]);
 
-  // One-click full starter seed (Courses, Classes, Notices, Teachers, Testimonials, FAQs, Site Settings)
+  // Preserves existing docs' immutable createdAt while creating any missing starter siblings atomically
+  const persistStarterSafeBatch = async <T extends { id: string; isStarter?: boolean }>(
+    colName: string,
+    items: T[],
+    targetId: string,
+    targetPayload: Record<string, unknown>,
+    mapSibling: (item: T) => Record<string, unknown>
+  ) => {
+    const existingSnap = await getDocs(query(collection(db, colName), limit(100)));
+    const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+    const batch = writeBatch(db);
+
+    items.forEach((item) => {
+      if (item.id === targetId) {
+        const ref = doc(db, colName, item.id);
+        if (existingIds.has(item.id)) {
+          batch.update(ref, targetPayload);
+        } else {
+          batch.set(ref, { ...targetPayload, createdAt: serverTimestamp() });
+        }
+      } else if (item.isStarter && !existingIds.has(item.id)) {
+        const ref = doc(db, colName, item.id);
+        batch.set(ref, {
+          ...mapSibling(item),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    });
+
+    await batch.commit();
+  };
+
+  // Safe one-click starter seed: creates only missing starter documents without overwriting existing edits or immutable createdAt
   const handleSeedAllData = async () => {
     setLoading(true);
     try {
+      const [
+        settingsSnap,
+        coursesSnap,
+        classesSnap,
+        noticesSnap,
+        teachersSnap,
+        testiSnap,
+        faqsSnap,
+        packagesSnap,
+        articlesSnap,
+        gallerySnap,
+        policiesSnap,
+      ] = await Promise.all([
+        getDoc(doc(db, 'siteSettings', 'main')),
+        getDocs(query(collection(db, 'courses'), limit(100))),
+        getDocs(query(collection(db, 'liveClasses'), limit(100))),
+        getDocs(query(collection(db, 'notices'), limit(100))),
+        getDocs(query(collection(db, 'teachers'), limit(100))),
+        getDocs(query(collection(db, 'testimonials'), limit(100))),
+        getDocs(query(collection(db, 'faqs'), limit(100))),
+        getDocs(query(collection(db, 'packages'), limit(100))),
+        getDocs(query(collection(db, 'articles'), limit(100))),
+        getDocs(query(collection(db, 'gallery'), limit(100))),
+        getDocs(query(collection(db, 'policies'), limit(100))),
+      ]);
+
+      const toIdSet = (snap: { docs: { id: string }[] }) => new Set(snap.docs.map((d) => d.id));
+      const existingCourses = toIdSet(coursesSnap);
+      const existingClasses = toIdSet(classesSnap);
+      const existingNotices = toIdSet(noticesSnap);
+      const existingTeachers = toIdSet(teachersSnap);
+      const existingTestis = toIdSet(testiSnap);
+      const existingFaqs = toIdSet(faqsSnap);
+      const existingPackages = toIdSet(packagesSnap);
+      const existingArticles = toIdSet(articlesSnap);
+      const existingGallery = toIdSet(gallerySnap);
+      const existingPolicies = toIdSet(policiesSnap);
+
       const batch = writeBatch(db);
+      let addedCount = 0;
 
       STARTER_COURSES.forEach((c) => {
+        if (existingCourses.has(c.id)) return;
+        addedCount += 1;
         batch.set(doc(db, 'courses', c.id), {
           titleBn: c.titleBn,
           titleEn: c.titleEn,
@@ -401,6 +612,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       STARTER_LIVE_CLASSES.forEach((cls) => {
+        if (existingClasses.has(cls.id)) return;
+        addedCount += 1;
         batch.set(doc(db, 'liveClasses', cls.id), {
           titleBn: cls.titleBn,
           titleEn: cls.titleEn,
@@ -421,6 +634,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       STARTER_NOTICES.forEach((n) => {
+        if (existingNotices.has(n.id)) return;
+        addedCount += 1;
         batch.set(doc(db, 'notices', n.id), {
           titleBn: n.titleBn,
           titleEn: n.titleEn,
@@ -436,6 +651,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       STARTER_TEACHERS.forEach((t) => {
+        if (existingTeachers.has(t.id)) return;
+        addedCount += 1;
         batch.set(doc(db, 'teachers', t.id), {
           initialsBn: t.initialsBn,
           initialsEn: t.initialsEn,
@@ -454,6 +671,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       STARTER_TESTIMONIALS.forEach((tm) => {
+        if (existingTestis.has(tm.id)) return;
+        addedCount += 1;
         batch.set(doc(db, 'testimonials', tm.id), {
           quoteBn: tm.quoteBn,
           quoteEn: tm.quoteEn,
@@ -468,6 +687,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       STARTER_FAQS.forEach((fq) => {
+        if (existingFaqs.has(fq.id)) return;
+        addedCount += 1;
         batch.set(doc(db, 'faqs', fq.id), {
           questionBn: fq.questionBn,
           questionEn: fq.questionEn,
@@ -479,10 +700,97 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         });
       });
 
-      batch.set(doc(db, 'siteSettings', 'main'), {
-        ...DEFAULT_SITE_SETTINGS,
-        updatedAt: serverTimestamp(),
+      STARTER_PACKAGES.forEach((pkg) => {
+        if (existingPackages.has(pkg.id)) return;
+        addedCount += 1;
+        batch.set(doc(db, 'packages', pkg.id), {
+          titleBn: pkg.titleBn,
+          titleEn: pkg.titleEn,
+          subtitleBn: pkg.subtitleBn || '',
+          subtitleEn: pkg.subtitleEn || '',
+          classesPerWeekBn: pkg.classesPerWeekBn,
+          classesPerWeekEn: pkg.classesPerWeekEn,
+          durationBn: pkg.durationBn,
+          durationEn: pkg.durationEn,
+          hadiyaLabelBn: pkg.hadiyaLabelBn,
+          hadiyaLabelEn: pkg.hadiyaLabelEn,
+          featuresBn: pkg.featuresBn,
+          featuresEn: pkg.featuresEn,
+          recommended: Boolean(pkg.recommended),
+          order: pkg.order,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       });
+
+      STARTER_ARTICLES.forEach((art) => {
+        if (existingArticles.has(art.id)) return;
+        addedCount += 1;
+        batch.set(doc(db, 'articles', art.id), {
+          titleBn: art.titleBn,
+          titleEn: art.titleEn,
+          category: art.category,
+          excerptBn: art.excerptBn,
+          excerptEn: art.excerptEn,
+          bodyBn: art.bodyBn,
+          bodyEn: art.bodyEn,
+          authorBn: art.authorBn || '',
+          authorEn: art.authorEn || '',
+          readTimeBn: art.readTimeBn || '',
+          readTimeEn: art.readTimeEn || '',
+          dateLabel: art.dateLabel,
+          arabicVerse: art.arabicVerse || '',
+          featured: Boolean(art.featured),
+          order: art.order,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+
+      STARTER_GALLERY.forEach((item) => {
+        if (existingGallery.has(item.id)) return;
+        addedCount += 1;
+        batch.set(doc(db, 'gallery', item.id), {
+          titleBn: item.titleBn,
+          titleEn: item.titleEn,
+          captionBn: item.captionBn || '',
+          captionEn: item.captionEn || '',
+          mediaType: item.mediaType,
+          categoryBn: item.categoryBn || '',
+          categoryEn: item.categoryEn || '',
+          imageUrl: item.imageUrl,
+          videoUrl: item.videoUrl || '',
+          order: item.order,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+
+      STARTER_POLICIES.forEach((pol) => {
+        if (existingPolicies.has(pol.id)) return;
+        addedCount += 1;
+        batch.set(doc(db, 'policies', pol.id), {
+          slug: pol.slug,
+          titleBn: pol.titleBn,
+          titleEn: pol.titleEn,
+          summaryBn: pol.summaryBn || '',
+          summaryEn: pol.summaryEn || '',
+          bodyBn: pol.bodyBn,
+          bodyEn: pol.bodyEn,
+          updatedLabel: pol.updatedLabel,
+          order: pol.order,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+
+      if (!settingsSnap.exists()) {
+        addedCount += 1;
+        batch.set(doc(db, 'siteSettings', 'main'), {
+          ...DEFAULT_SITE_SETTINGS,
+          updatedAt: serverTimestamp(),
+        });
+      }
 
       batch.set(doc(db, 'meta', 'init'), {
         seeded: true,
@@ -492,7 +800,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       await batch.commit();
       await onRefreshPublicData();
-      notify('সকল প্রাথমিক কোর্স, ক্লাস, নোটিশ, শিক্ষক, মতামত, FAQ ও সাইট সেটিংস সফলভাবে লোড হয়েছে!');
+      notify(
+        addedCount > 0
+          ? `${addedCount}টি নতুন প্রাথমিক ডাটা সফলভাবে যুক্ত হয়েছে (বিদ্যমান এডিট অক্ষুণ্ণ রাখা হয়েছে)!`
+          : 'সকল প্রাথমিক ডাটা ইতিমধ্যেই ডাটাবেজে সংরক্ষিত আছে—আপনার কোনো এডিট পরিবর্তন করা হয়নি।'
+      );
     } catch (err) {
       reportAdminError(err, 'batch-seed-all', 'প্রাথমিক ডাটা লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে অ্যাডমিন সেশন যাচাই করুন।');
     } finally {
@@ -639,15 +951,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   /**
-   * Approves an admission AND automatically creates a Student Auth User ID + strong temporary
-   * password (using the secondary Firebase App so Admin stays logged in), provisions Firestore
-   * profile + initial progress, and opens a 1-click WhatsApp / Email dispatch modal.
-   * Plaintext temporary password is kept ONLY in memory and NEVER stored in Firestore.
+   * Approves an admission and assigns a sequential Student Serial / User ID (ELQBD-1001, ELQBD-1002, ...)
+   * directly on the student's existing account profile while preserving the exact password the student
+   * chose during Online Admission (no auto-generated password or duplicate Auth user is created).
    */
   const handleApproveAndProvision = async (adm: Admission) => {
     setApprovingAdmId(adm.id);
-    const tempPassword = generateTemporaryPassword(10);
     const chosenCourse = courses.find((c) => c.id === adm.courseId);
+    const courseId = chosenCourse?.id || adm.courseId || 'course-noorani-qaida';
     const courseTitle = chosenCourse?.titleBn || adm.courseTitle || 'কুরআন শিক্ষা';
     const batchLabel =
       adm.genderBatch === 'female'
@@ -657,74 +968,80 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         : '১-টু-১ ভাইদের ব্যাচ';
 
     try {
-      let provisioned: { uid: string; email: string; normalizedId: string } | null = null;
-      let lastErr: unknown = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const candidateId = generateStudentId();
-        try {
-          provisioned = await createStudentAuthAccount(
-            candidateId,
-            tempPassword,
-            adm.studentName
-          );
-          break;
-        } catch (err) {
-          const code =
-            typeof err === 'object' && err !== null && 'code' in err
-              ? String((err as { code?: unknown }).code || '')
-              : '';
-          if (code === 'auth/email-already-in-use') {
-            lastErr = err;
-            continue;
-          }
-          throw err;
-        }
+      const userRef = doc(db, 'users', adm.applicantUid);
+      const [userSnap, allUsersSnap] = await Promise.all([
+        getDoc(userRef),
+        getDocs(query(collection(db, 'users'), limit(500))),
+      ]);
+
+      const existingIds = allUsersSnap.docs
+        .map((d) => String((d.data() as Partial<UserProfile>).studentId || ''))
+        .filter(Boolean);
+
+      const existingProfile = userSnap.exists()
+        ? (userSnap.data() as Partial<UserProfile>)
+        : null;
+
+      const assignedId = existingProfile?.studentId?.trim()
+        ? existingProfile.studentId.trim().toUpperCase()
+        : generateStudentId(existingIds);
+
+      if (existingProfile) {
+        await updateDoc(userRef, {
+          studentId: assignedId,
+          courseId,
+          courseTitle: courseTitle.slice(0, FIELD_LIMITS.title),
+          batchName: batchLabel.slice(0, 120),
+          accountStatus: 'active',
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(userRef, {
+          uid: adm.applicantUid,
+          displayName: adm.studentName.trim().slice(0, FIELD_LIMITS.displayName),
+          email: (adm.email || '').trim().toLowerCase().slice(0, FIELD_LIMITS.email),
+          photoURL: '',
+          role: 'student',
+          studentId: assignedId,
+          courseId,
+          courseTitle: courseTitle.slice(0, FIELD_LIMITS.title),
+          batchName: batchLabel.slice(0, 120),
+          accountStatus: 'active',
+          country: (adm.country || 'Bangladesh').slice(0, FIELD_LIMITS.country),
+          phone: (adm.phone || '').slice(0, FIELD_LIMITS.phone),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       }
 
-      if (!provisioned) {
-        throw lastErr || new Error('ইউনিক ইউজার আইডি তৈরি করা যায়নি। পুনরায় চেষ্টা করুন।');
+      const hasProgress = progressList.some(
+        (p) => p.studentUid === adm.applicantUid && p.courseId === courseId
+      );
+      if (!hasProgress) {
+        await addDoc(collection(db, 'progress'), {
+          studentUid: adm.applicantUid,
+          studentName: adm.studentName.trim().slice(0, FIELD_LIMITS.displayName),
+          courseId,
+          courseTitle: courseTitle.slice(0, FIELD_LIMITS.title),
+          currentLesson: 'প্রথম পাঠ (পরিচিতি)',
+          currentSurah: 'সূরা আল-ফাতিহা',
+          completedLessons: 0,
+          totalLessons: 24,
+          attendanceCount: 0,
+          tajweedScore: 0,
+          memorizationPercent: 0,
+          dailyPracticeCount: 0,
+          teacherRemark: 'স্বাগতম! আপনার ভর্তি অনুমোদিত হয়েছে।',
+          status: 'active',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
       }
-
-      await setDoc(doc(db, 'users', provisioned.uid), {
-        uid: provisioned.uid,
-        displayName: adm.studentName.trim().slice(0, FIELD_LIMITS.displayName),
-        email: provisioned.email,
-        photoURL: '',
-        role: 'student',
-        studentId: provisioned.normalizedId,
-        courseId: chosenCourse?.id || adm.courseId || 'course-noorani-qaida',
-        courseTitle: courseTitle.slice(0, FIELD_LIMITS.title),
-        batchName: batchLabel.slice(0, 120),
-        accountStatus: 'active',
-        country: (adm.country || 'Bangladesh').slice(0, FIELD_LIMITS.country),
-        phone: (adm.phone || '').slice(0, FIELD_LIMITS.phone),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      await addDoc(collection(db, 'progress'), {
-        studentUid: provisioned.uid,
-        studentName: adm.studentName.trim().slice(0, FIELD_LIMITS.displayName),
-        courseId: chosenCourse?.id || adm.courseId || 'course-noorani-qaida',
-        courseTitle: courseTitle.slice(0, FIELD_LIMITS.title),
-        currentLesson: 'প্রথম পাঠ (পরিচিতি)',
-        currentSurah: 'সূরা আল-ফাতিহা',
-        completedLessons: 0,
-        totalLessons: 24,
-        attendanceCount: 0,
-        tajweedScore: 0,
-        memorizationPercent: 0,
-        dailyPracticeCount: 0,
-        teacherRemark: 'স্বাগতম! আপনার ভর্তি অনুমোদিত হয়েছে।',
-        status: 'active',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
 
       const customNote = admNoteDraft[adm.id]?.trim();
       const safeAdminNote = customNote
-        ? `${customNote} (User ID: ${provisioned.normalizedId})`
-        : `অভিনন্দন! আপনার ভর্তি অনুমোদিত হয়েছে। শিক্ষার্থী ইউজার আইডি: ${provisioned.normalizedId}। লগইন তথ্য WhatsApp/ইমেইলে পাঠানো হচ্ছে।`;
+        ? `${customNote} (শিক্ষার্থী আইডি: ${assignedId})`
+        : `অভিনন্দন! আপনার ভর্তি অনুমোদিত হয়েছে। আপনার শিক্ষার্থী আইডি: ${assignedId}। অনলাইন ভর্তির সময় ব্যবহৃত ইমেইল ও পাসওয়ার্ড দিয়ে ড্যাশবোর্ডে লগইন করুন।`;
 
       await updateDoc(doc(db, 'admissions', adm.id), {
         status: 'approved',
@@ -734,34 +1051,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       setIssuedCredential({
         studentName: adm.studentName,
-        studentId: provisioned.normalizedId,
-        tempPassword,
+        studentId: assignedId,
+        keepAdmissionPassword: true,
         courseTitle,
         phone: adm.phone || '',
-        email: adm.email || '',
+        email: existingProfile?.email || adm.email || '',
         batchName: batchLabel,
       });
 
       await loadAdminData();
-      notify(`অনুমোদিত! অটো ইউজার আইডি তৈরি হয়েছে: ${provisioned.normalizedId}`);
+      notify(`অনুমোদিত! শিক্ষার্থী আইডি তৈরি হয়েছে: ${assignedId}`);
     } catch (err) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code || '')
-          : '';
-      if (code === 'auth/operation-not-allowed') {
-        notify(
-          'Firebase Console-এ Email/Password এখনো চালু করা হয়নি। Authentication → Sign-in method থেকে এটি চালু করুন।',
-          'err'
-        );
-      } else {
-        notify(
-          err instanceof Error
-            ? err.message
-            : 'অনুমোদন ও অটো আইডি তৈরি করতে সমস্যা হয়েছে।',
-          'err'
-        );
-      }
+      reportAdminError(err, `admissions/${adm.id}`, 'অনুমোদন ও শিক্ষার্থী আইডি তৈরি করতে সমস্যা হয়েছে।');
     } finally {
       setApprovingAdmId(null);
     }
@@ -858,6 +1159,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       notify('সঠিক Instagram লিংক দিন (যেমন: https://www.instagram.com/easylearnquranbd)।', 'err');
       return;
     }
+    const emailNormalized = (siteDraft.officialEmail || '').trim();
+    if (emailNormalized && (!EMAIL_REGEX.test(emailNormalized) || /[?#&\r\n]/.test(emailNormalized))) {
+      notify('সঠিক অফিশিয়াল ইমেইল ঠিকানা লিখুন।', 'err');
+      return;
+    }
     setLoading(true);
     try {
       await setDoc(doc(db, 'siteSettings', 'main'), {
@@ -865,7 +1171,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         establishedEn: (siteDraft.establishedEn || '').slice(0, 60),
         helplinePhone: (siteDraft.helplinePhone || '').slice(0, 40),
         whatsappNumber: (siteDraft.whatsappNumber || '').replace(/[^0-9]/g, '').slice(0, 30),
-        officialEmail: (siteDraft.officialEmail || '').trim().slice(0, 160),
+        officialEmail: emailNormalized.slice(0, 160),
         facebookUrl: fbNormalized,
         instagramUrl: igNormalized,
         supportHoursBn: (siteDraft.supportHoursBn || '').slice(0, 120),
@@ -973,7 +1279,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (editingCourse) {
         const ref = doc(db, 'courses', editingCourse.id);
         if (editingCourse.isStarter) {
-          await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+          await persistStarterSafeBatch('courses', courses, editingCourse.id, payload, (item) => ({
+            titleBn: item.titleBn,
+            titleEn: item.titleEn,
+            titleAr: item.titleAr || '',
+            descriptionBn: item.descriptionBn,
+            descriptionEn: item.descriptionEn || '',
+            descriptionAr: item.descriptionAr || '',
+            category: item.category,
+            level: item.level,
+            duration: item.duration,
+            schedule: item.schedule,
+            monthlyFee: item.monthlyFee,
+            instructor: item.instructor,
+            batchType: item.batchType,
+            seatsLeft: item.seatsLeft,
+            featured: item.featured,
+          }));
         } else {
           await updateDoc(ref, payload);
         }
@@ -1062,7 +1384,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (editingClass) {
         const ref = doc(db, 'liveClasses', editingClass.id);
         if (editingClass.isStarter) {
-          await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+          await persistStarterSafeBatch('liveClasses', liveClasses, editingClass.id, payload, (item) => ({
+            titleBn: item.titleBn,
+            titleEn: item.titleEn,
+            courseId: item.courseId,
+            courseTitle: item.courseTitle,
+            instructor: item.instructor,
+            dayOfWeek: item.dayOfWeek,
+            timeBst: item.timeBst,
+            durationMinutes: item.durationMinutes,
+            batchName: item.batchName,
+            meetingUrl: item.meetingUrl,
+            currentTopic: item.currentTopic,
+            surahRef: item.surahRef,
+            status: item.status,
+          }));
         } else {
           await updateDoc(ref, payload);
         }
@@ -1085,23 +1421,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       const ref = doc(db, 'liveClasses', cls.id);
       if (cls.isStarter) {
-        await setDoc(ref, {
-          titleBn: cls.titleBn,
-          titleEn: cls.titleEn,
-          courseId: cls.courseId,
-          courseTitle: cls.courseTitle,
-          instructor: cls.instructor,
-          dayOfWeek: cls.dayOfWeek,
-          timeBst: cls.timeBst,
-          durationMinutes: cls.durationMinutes,
-          batchName: cls.batchName,
-          meetingUrl: cls.meetingUrl,
-          currentTopic: cls.currentTopic,
-          surahRef: cls.surahRef,
-          status: nextStatus,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        await persistStarterSafeBatch(
+          'liveClasses',
+          liveClasses,
+          cls.id,
+          { status: nextStatus, updatedAt: serverTimestamp() },
+          (item) => ({
+            titleBn: item.titleBn,
+            titleEn: item.titleEn,
+            courseId: item.courseId,
+            courseTitle: item.courseTitle,
+            instructor: item.instructor,
+            dayOfWeek: item.dayOfWeek,
+            timeBst: item.timeBst,
+            durationMinutes: item.durationMinutes,
+            batchName: item.batchName,
+            meetingUrl: item.meetingUrl,
+            currentTopic: item.currentTopic,
+            surahRef: item.surahRef,
+            status: item.status,
+          })
+        );
       } else {
         await updateDoc(ref, { status: nextStatus, updatedAt: serverTimestamp() });
       }
@@ -1163,7 +1503,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (editingNotice) {
         const ref = doc(db, 'notices', editingNotice.id);
         if (editingNotice.isStarter) {
-          await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+          await persistStarterSafeBatch('notices', notices, editingNotice.id, payload, (item) => ({
+            titleBn: item.titleBn,
+            titleEn: item.titleEn,
+            titleAr: item.titleAr || '',
+            contentBn: item.contentBn,
+            contentEn: item.contentEn || '',
+            category: item.category,
+            isUrgent: item.isUrgent,
+            dateLabel: item.dateLabel,
+          }));
         } else {
           await updateDoc(ref, payload);
         }
@@ -1242,7 +1591,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (editingTeacher) {
         const ref = doc(db, 'teachers', editingTeacher.id);
         if (editingTeacher.isStarter) {
-          await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+          await persistStarterSafeBatch('teachers', teachers, editingTeacher.id, payload, (item) => ({
+            initialsBn: item.initialsBn,
+            initialsEn: item.initialsEn,
+            nameBn: item.nameBn,
+            nameEn: item.nameEn,
+            roleBn: item.roleBn,
+            roleEn: item.roleEn,
+            metaBn: item.metaBn || '',
+            metaEn: item.metaEn || '',
+            specialtyBn: item.specialtyBn || '',
+            specialtyEn: item.specialtyEn || '',
+            order: item.order,
+          }));
         } else {
           await updateDoc(ref, payload);
         }
@@ -1309,7 +1670,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (editingTesti) {
         const ref = doc(db, 'testimonials', editingTesti.id);
         if (editingTesti.isStarter) {
-          await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+          await persistStarterSafeBatch('testimonials', testimonials, editingTesti.id, payload, (item) => ({
+            quoteBn: item.quoteBn,
+            quoteEn: item.quoteEn,
+            authorBn: item.authorBn,
+            authorEn: item.authorEn,
+            roleBn: item.roleBn,
+            roleEn: item.roleEn,
+            order: item.order,
+          }));
         } else {
           await updateDoc(ref, payload);
         }
@@ -1373,7 +1742,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       if (editingFaq) {
         const ref = doc(db, 'faqs', editingFaq.id);
         if (editingFaq.isStarter) {
-          await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+          await persistStarterSafeBatch('faqs', faqs, editingFaq.id, payload, (item) => ({
+            questionBn: item.questionBn,
+            questionEn: item.questionEn,
+            answerBn: item.answerBn,
+            answerEn: item.answerEn,
+            order: item.order,
+          }));
         } else {
           await updateDoc(ref, payload);
         }
@@ -1423,6 +1798,423 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
   };
 
+  // --- FEE PACKAGES (writeBatch preserves starter siblings) ---
+  const resetPkgForm = () => {
+    setEditingPkg(null);
+    setPkgTitleBn('');
+    setPkgTitleEn('');
+    setPkgSubtitleBn('');
+    setPkgSubtitleEn('');
+    setPkgClassesBn('সপ্তাহে ৩ দিন');
+    setPkgClassesEn('3 Days / Week');
+    setPkgDurationBn('৩০–৪০ মিনিট');
+    setPkgDurationEn('30–40 min');
+    setPkgHadiyaBn('আলোচনা সাপেক্ষে');
+    setPkgHadiyaEn('By Discussion');
+    setPkgFeaturesBn('');
+    setPkgFeaturesEn('');
+    setPkgRecommended(false);
+    setPkgOrder(String(packages.length + 1));
+  };
+
+  const startEditPkg = (p: FeePackage) => {
+    setEditingPkg(p);
+    setPkgTitleBn(p.titleBn);
+    setPkgTitleEn(p.titleEn);
+    setPkgSubtitleBn(p.subtitleBn || '');
+    setPkgSubtitleEn(p.subtitleEn || '');
+    setPkgClassesBn(p.classesPerWeekBn);
+    setPkgClassesEn(p.classesPerWeekEn);
+    setPkgDurationBn(p.durationBn);
+    setPkgDurationEn(p.durationEn);
+    setPkgHadiyaBn(p.hadiyaLabelBn);
+    setPkgHadiyaEn(p.hadiyaLabelEn);
+    setPkgFeaturesBn((p.featuresBn || []).join('\n'));
+    setPkgFeaturesEn((p.featuresEn || []).join('\n'));
+    setPkgRecommended(Boolean(p.recommended));
+    setPkgOrder(String(p.order));
+  };
+
+  const handleSavePkg = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pkgTitleBn.trim()) return;
+    const fBn = splitFeatureLines(pkgFeaturesBn);
+    const fEn = splitFeatureLines(pkgFeaturesEn);
+    const payload = {
+      titleBn: pkgTitleBn.trim().slice(0, 140),
+      titleEn: (pkgTitleEn.trim() || pkgTitleBn.trim()).slice(0, 140),
+      subtitleBn: pkgSubtitleBn.trim().slice(0, 240),
+      subtitleEn: pkgSubtitleEn.trim().slice(0, 240),
+      classesPerWeekBn: (pkgClassesBn.trim() || 'আলোচনা সাপেক্ষে').slice(0, 80),
+      classesPerWeekEn: (pkgClassesEn.trim() || 'Flexible').slice(0, 80),
+      durationBn: (pkgDurationBn.trim() || '৩০–৪০ মিনিট').slice(0, 80),
+      durationEn: (pkgDurationEn.trim() || '30–40 min').slice(0, 80),
+      hadiyaLabelBn: (pkgHadiyaBn.trim() || 'আলোচনা সাপেক্ষে').slice(0, 80),
+      hadiyaLabelEn: (pkgHadiyaEn.trim() || 'By Discussion').slice(0, 80),
+      featuresBn: fBn,
+      featuresEn: fEn.length > 0 ? fEn : fBn,
+      recommended: pkgRecommended,
+      order: parseOrderValue(pkgOrder, 1),
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      if (editingPkg) {
+        const ref = doc(db, 'packages', editingPkg.id);
+        if (editingPkg.isStarter) {
+          await persistStarterSafeBatch('packages', packages, editingPkg.id, payload, (item) => ({
+            titleBn: item.titleBn,
+            titleEn: item.titleEn,
+            subtitleBn: item.subtitleBn || '',
+            subtitleEn: item.subtitleEn || '',
+            classesPerWeekBn: item.classesPerWeekBn,
+            classesPerWeekEn: item.classesPerWeekEn,
+            durationBn: item.durationBn,
+            durationEn: item.durationEn,
+            hadiyaLabelBn: item.hadiyaLabelBn,
+            hadiyaLabelEn: item.hadiyaLabelEn,
+            featuresBn: (item.featuresBn || []).slice(0, 12),
+            featuresEn: (item.featuresEn || []).slice(0, 12),
+            recommended: Boolean(item.recommended),
+            order: item.order,
+          }));
+        } else {
+          await updateDoc(ref, payload);
+        }
+        notify('প্যাকেজ হালনাগাদ হয়েছে।');
+      } else {
+        await addDoc(collection(db, 'packages'), { ...payload, createdAt: serverTimestamp() });
+        notify('নতুন প্যাকেজ যুক্ত হয়েছে।');
+      }
+      resetPkgForm();
+      await onRefreshPublicData();
+    } catch (err) {
+      reportAdminError(err, 'packages', 'প্যাকেজ সংরক্ষণ করা যায়নি।');
+    }
+  };
+
+  const handleDeletePkg = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'packages', id));
+      setConfirmDeleteKey(null);
+      await onRefreshPublicData();
+      notify('প্যাকেজ মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, `packages/${id}`, 'প্যাকেজ মুছে ফেলা যায়নি।');
+    }
+  };
+
+  // --- ARTICLES / ISLAMIC RESOURCES ---
+  const resetArticleForm = () => {
+    setEditingArticle(null);
+    setArtTitleBn('');
+    setArtTitleEn('');
+    setArtCategory('article');
+    setArtExcerptBn('');
+    setArtExcerptEn('');
+    setArtBodyBn('');
+    setArtBodyEn('');
+    setArtAuthorBn('সহজ কুরআন শিক্ষা একাডেমিক প্যানেল');
+    setArtAuthorEn('Academic Panel');
+    setArtReadTimeBn('৪ মিনিট পাঠ');
+    setArtReadTimeEn('4 min read');
+    setArtDateLabel(new Date().toLocaleDateString('bn-BD'));
+    setArtArabicVerse('');
+    setArtFeatured(false);
+    setArtOrder(String(articles.length + 1));
+  };
+
+  const startEditArticle = (a: Article) => {
+    setEditingArticle(a);
+    setArtTitleBn(a.titleBn);
+    setArtTitleEn(a.titleEn);
+    setArtCategory(a.category);
+    setArtExcerptBn(a.excerptBn);
+    setArtExcerptEn(a.excerptEn);
+    setArtBodyBn(a.bodyBn);
+    setArtBodyEn(a.bodyEn);
+    setArtAuthorBn(a.authorBn || '');
+    setArtAuthorEn(a.authorEn || '');
+    setArtReadTimeBn(a.readTimeBn || '');
+    setArtReadTimeEn(a.readTimeEn || '');
+    setArtDateLabel(a.dateLabel);
+    setArtArabicVerse(a.arabicVerse || '');
+    setArtFeatured(Boolean(a.featured));
+    setArtOrder(String(a.order));
+  };
+
+  const handleSaveArticle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!artTitleBn.trim() || !artExcerptBn.trim() || !artBodyBn.trim()) return;
+    const payload = {
+      titleBn: artTitleBn.trim().slice(0, 200),
+      titleEn: (artTitleEn.trim() || artTitleBn.trim()).slice(0, 200),
+      category: artCategory,
+      excerptBn: artExcerptBn.trim().slice(0, 400),
+      excerptEn: (artExcerptEn.trim() || artExcerptBn.trim()).slice(0, 400),
+      bodyBn: artBodyBn.trim().slice(0, 8000),
+      bodyEn: (artBodyEn.trim() || artBodyBn.trim()).slice(0, 8000),
+      authorBn: artAuthorBn.trim().slice(0, 120),
+      authorEn: artAuthorEn.trim().slice(0, 120),
+      readTimeBn: artReadTimeBn.trim().slice(0, 40),
+      readTimeEn: artReadTimeEn.trim().slice(0, 40),
+      dateLabel: (artDateLabel.trim() || new Date().toLocaleDateString('bn-BD')).slice(0, 60),
+      arabicVerse: artArabicVerse.trim().slice(0, 600),
+      featured: artFeatured,
+      order: parseOrderValue(artOrder, 1),
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      if (editingArticle) {
+        const ref = doc(db, 'articles', editingArticle.id);
+        if (editingArticle.isStarter) {
+          await persistStarterSafeBatch('articles', articles, editingArticle.id, payload, (item) => ({
+            titleBn: item.titleBn,
+            titleEn: item.titleEn,
+            category: item.category,
+            excerptBn: item.excerptBn,
+            excerptEn: item.excerptEn,
+            bodyBn: item.bodyBn,
+            bodyEn: item.bodyEn,
+            authorBn: item.authorBn || '',
+            authorEn: item.authorEn || '',
+            readTimeBn: item.readTimeBn || '',
+            readTimeEn: item.readTimeEn || '',
+            dateLabel: item.dateLabel,
+            arabicVerse: item.arabicVerse || '',
+            featured: Boolean(item.featured),
+            order: item.order,
+          }));
+        } else {
+          await updateDoc(ref, payload);
+        }
+        notify('লেখা হালনাগাদ হয়েছে।');
+      } else {
+        await addDoc(collection(db, 'articles'), { ...payload, createdAt: serverTimestamp() });
+        notify('নতুন ইসলামিক লেখা যুক্ত হয়েছে।');
+      }
+      resetArticleForm();
+      await onRefreshPublicData();
+    } catch (err) {
+      reportAdminError(err, 'articles', 'লেখা সংরক্ষণ করা যায়নি।');
+    }
+  };
+
+  const handleDeleteArticle = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'articles', id));
+      setConfirmDeleteKey(null);
+      await onRefreshPublicData();
+      notify('লেখা মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, `articles/${id}`, 'লেখা মুছে ফেলা যায়নি।');
+    }
+  };
+
+  // --- GALLERY ---
+  const resetGalleryForm = () => {
+    setEditingGallery(null);
+    setGalTitleBn('');
+    setGalTitleEn('');
+    setGalCaptionBn('');
+    setGalCaptionEn('');
+    setGalMediaType('photo');
+    setGalCategoryBn('একাডেমি');
+    setGalCategoryEn('Academy');
+    setGalImageUrl('/assets/og-banner.jpg');
+    setGalVideoUrl('');
+    setGalOrder(String(gallery.length + 1));
+  };
+
+  const startEditGallery = (g: GalleryItem) => {
+    setEditingGallery(g);
+    setGalTitleBn(g.titleBn);
+    setGalTitleEn(g.titleEn);
+    setGalCaptionBn(g.captionBn || '');
+    setGalCaptionEn(g.captionEn || '');
+    setGalMediaType(g.mediaType);
+    setGalCategoryBn(g.categoryBn || '');
+    setGalCategoryEn(g.categoryEn || '');
+    setGalImageUrl(g.imageUrl);
+    setGalVideoUrl(g.videoUrl || '');
+    setGalOrder(String(g.order));
+  };
+
+  const handleSaveGallery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!galTitleBn.trim()) return;
+    const safeImg = normalizeSafeMediaUrl(galImageUrl);
+    if (!safeImg) {
+      notify('সঠিক ছবির URL দিন (https://... অথবা /assets/...).', 'err');
+      return;
+    }
+    const safeVideo = galVideoUrl.trim() ? normalizeHttpsUrl(galVideoUrl) : '';
+    if (galVideoUrl.trim() && safeVideo === null) {
+      notify('সঠিক https:// ভিডিও লিংক দিন।', 'err');
+      return;
+    }
+    const payload = {
+      titleBn: galTitleBn.trim().slice(0, 160),
+      titleEn: (galTitleEn.trim() || galTitleBn.trim()).slice(0, 160),
+      captionBn: galCaptionBn.trim().slice(0, 400),
+      captionEn: galCaptionEn.trim().slice(0, 400),
+      mediaType: galMediaType,
+      categoryBn: galCategoryBn.trim().slice(0, 80),
+      categoryEn: galCategoryEn.trim().slice(0, 80),
+      imageUrl: safeImg,
+      videoUrl: galMediaType === 'video' ? (safeVideo || '') : '',
+      order: parseOrderValue(galOrder, 1),
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      if (editingGallery) {
+        const ref = doc(db, 'gallery', editingGallery.id);
+        if (editingGallery.isStarter) {
+          await persistStarterSafeBatch('gallery', gallery, editingGallery.id, payload, (item) => ({
+            titleBn: item.titleBn,
+            titleEn: item.titleEn,
+            captionBn: item.captionBn || '',
+            captionEn: item.captionEn || '',
+            mediaType: item.mediaType,
+            categoryBn: item.categoryBn || '',
+            categoryEn: item.categoryEn || '',
+            imageUrl: item.imageUrl,
+            videoUrl: item.videoUrl || '',
+            order: item.order,
+          }));
+        } else {
+          await updateDoc(ref, payload);
+        }
+        notify('গ্যালারি আইটেম হালনাগাদ হয়েছে।');
+      } else {
+        await addDoc(collection(db, 'gallery'), { ...payload, createdAt: serverTimestamp() });
+        notify('নতুন গ্যালারি আইটেম যুক্ত হয়েছে।');
+      }
+      resetGalleryForm();
+      await onRefreshPublicData();
+    } catch (err) {
+      reportAdminError(err, 'gallery', 'গ্যালারি সংরক্ষণ করা যায়নি।');
+    }
+  };
+
+  const handleDeleteGallery = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'gallery', id));
+      setConfirmDeleteKey(null);
+      await onRefreshPublicData();
+      notify('গ্যালারি আইটেম মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, `gallery/${id}`, 'গ্যালারি আইটেম মুছে ফেলা যায়নি।');
+    }
+  };
+
+  // --- POLICIES (edit existing 5 policy documents; slug cannot change on update) ---
+  const startEditPolicy = (p: PolicyDoc) => {
+    setEditingPolicy(p);
+    setPolTitleBn(p.titleBn);
+    setPolTitleEn(p.titleEn);
+    setPolSummaryBn(p.summaryBn || '');
+    setPolSummaryEn(p.summaryEn || '');
+    setPolBodyBn(p.bodyBn);
+    setPolBodyEn(p.bodyEn);
+    setPolUpdatedLabel(p.updatedLabel);
+  };
+
+  const handleSavePolicy = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPolicy || !polTitleBn.trim() || !polBodyBn.trim()) return;
+    const payload = {
+      slug: editingPolicy.slug,
+      titleBn: polTitleBn.trim().slice(0, 160),
+      titleEn: (polTitleEn.trim() || polTitleBn.trim()).slice(0, 160),
+      summaryBn: polSummaryBn.trim().slice(0, 400),
+      summaryEn: polSummaryEn.trim().slice(0, 400),
+      bodyBn: polBodyBn.trim().slice(0, 12000),
+      bodyEn: (polBodyEn.trim() || polBodyBn.trim()).slice(0, 12000),
+      updatedLabel: (polUpdatedLabel.trim() || 'সর্বশেষ হালনাগাদ').slice(0, 60),
+      order: editingPolicy.order,
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      const ref = doc(db, 'policies', editingPolicy.id);
+      if (editingPolicy.isStarter) {
+        await persistStarterSafeBatch('policies', policies, editingPolicy.id, payload, (item) => ({
+          slug: item.slug,
+          titleBn: item.titleBn,
+          titleEn: item.titleEn,
+          summaryBn: item.summaryBn || '',
+          summaryEn: item.summaryEn || '',
+          bodyBn: item.bodyBn,
+          bodyEn: item.bodyEn,
+          updatedLabel: item.updatedLabel,
+          order: item.order,
+        }));
+      } else {
+        await updateDoc(ref, payload);
+      }
+      setEditingPolicy(null);
+      await onRefreshPublicData();
+      notify('নীতিমালা হালনাগাদ হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, 'policies', 'নীতিমালা সংরক্ষণ করা যায়নি।');
+    }
+  };
+
+  // --- TRIAL BOOKINGS (publicly created, admin-only review) ---
+  const handleUpdateTrial = async (tb: TrialBooking, status: TrialStatus) => {
+    try {
+      const nextTime = (trialTimeDraft[tb.id] ?? tb.preferredTime).trim().slice(0, 80) || tb.preferredTime;
+      const nextNote = (trialNoteDraft[tb.id] ?? tb.adminNote ?? '').trim().slice(0, 400);
+      await updateDoc(doc(db, 'trialBookings', tb.id), {
+        status,
+        preferredTime: nextTime,
+        adminNote: nextNote,
+        updatedAt: serverTimestamp(),
+      });
+      await loadAdminData();
+      notify('ট্রায়াল বুকিং হালনাগাদ হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, `trialBookings/${tb.id}`, 'ট্রায়াল বুকিং আপডেট করা যায়নি।');
+    }
+  };
+
+  const handleDeleteTrial = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'trialBookings', id));
+      setConfirmDeleteKey(null);
+      await loadAdminData();
+      notify('ট্রায়াল বুকিং মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, `trialBookings/${id}`, 'ট্রায়াল বুকিং মুছে ফেলা যায়নি।');
+    }
+  };
+
+  // --- JOIN APPLICATIONS (teacher / volunteer / affiliate) ---
+  const handleUpdateJoin = async (app: JoinApplication, status: JoinStatus) => {
+    try {
+      const nextNote = (joinNoteDraft[app.id] ?? app.adminNote ?? '').trim().slice(0, 400);
+      await updateDoc(doc(db, 'joinApplications', app.id), {
+        status,
+        adminNote: nextNote,
+        updatedAt: serverTimestamp(),
+      });
+      await loadAdminData();
+      notify('আবেদনের অবস্থা হালনাগাদ হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, `joinApplications/${app.id}`, 'আবেদন আপডেট করা যায়নি।');
+    }
+  };
+
+  const handleDeleteJoin = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'joinApplications', id));
+      setConfirmDeleteKey(null);
+      await loadAdminData();
+      notify('আবেদন মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      reportAdminError(err, `joinApplications/${id}`, 'আবেদন মুছে ফেলা যায়নি।');
+    }
+  };
+
   const handleSignOut = async () => {
     await signOut(auth);
     onClose();
@@ -1460,8 +2252,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return inquiries.filter((i) => i.status === inquiryFilter);
   }, [inquiries, inquiryFilter]);
 
+  const filteredTrials = useMemo(() => {
+    if (trialFilter === 'all') return trialBookings;
+    return trialBookings.filter((t) => t.status === trialFilter);
+  }, [trialBookings, trialFilter]);
+
+  const filteredJoins = useMemo(() => {
+    if (joinFilter === 'all') return joinApplications;
+    return joinApplications.filter((j) => j.status === joinFilter);
+  }, [joinApplications, joinFilter]);
+
   const pendingAdmissionsCount = admissions.filter((a) => a.status === 'pending').length;
   const openInquiriesCount = inquiries.filter((i) => i.status === 'open').length;
+  const pendingTrialsCount = trialBookings.filter((t) => t.status === 'pending').length;
+  const pendingJoinsCount = joinApplications.filter((j) => j.status === 'pending').length;
 
   const navItems: {
     id: AdminTab;
@@ -1473,14 +2277,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'overview', labelBn: 'ওভারভিউ', labelEn: 'Overview', icon: LayoutDashboard },
     { id: 'students', labelBn: 'শিক্ষার্থী ও আইডি', labelEn: 'Students & IDs', icon: UserPlus, badge: students.length },
     { id: 'admissions', labelBn: 'ভর্তি আবেদন', labelEn: 'Admissions', icon: GraduationCap, badge: pendingAdmissionsCount },
+    { id: 'trials', labelBn: 'ফ্রি ট্রায়াল বুকিং', labelEn: 'Trial Bookings', icon: CalendarCheck, badge: pendingTrialsCount },
+    { id: 'joins', labelBn: 'শিক্ষক/যুক্ত আবেদন', labelEn: 'Join Requests', icon: HeartHandshake, badge: pendingJoinsCount },
     { id: 'progress', labelBn: 'প্রোগ্রেস ও রেজাল্ট', labelEn: 'Progress', icon: Award },
     { id: 'site', labelBn: 'সাইট ও হোমপেজ', labelEn: 'Site Settings', icon: Settings },
     { id: 'courses', labelBn: 'কোর্সসমূহ', labelEn: 'Courses', icon: BookOpen },
+    { id: 'packages', labelBn: 'ফি ও প্যাকেজ', labelEn: 'Fee Packages', icon: Layers },
     { id: 'classes', labelBn: 'লাইভ ক্লাস', labelEn: 'Live Classes', icon: Radio },
     { id: 'notices', labelBn: 'নোটিশ বোর্ড', labelEn: 'Notices', icon: Bell },
+    { id: 'articles', labelBn: 'ব্লগ ও রিসোর্স', labelEn: 'Blog & Resources', icon: Newspaper },
+    { id: 'gallery', labelBn: 'ছবি ও ভিডিও গ্যালারি', labelEn: 'Gallery', icon: ImageIcon },
     { id: 'teachers', labelBn: 'শিক্ষক প্যানেল', labelEn: 'Teachers', icon: Users },
     { id: 'testimonials', labelBn: 'অভিভাবক মতামত', labelEn: 'Testimonials', icon: MessageSquareQuote },
     { id: 'faqs', labelBn: 'সাধারণ জিজ্ঞাসা', labelEn: 'FAQs', icon: HelpCircle },
+    { id: 'policies', labelBn: 'নীতিমালাসমূহ', labelEn: 'Policies', icon: FileText },
     { id: 'inquiries', labelBn: 'বার্তা ও যোগাযোগ', labelEn: 'Messages', icon: Inbox, badge: openInquiriesCount },
   ];
 
@@ -1725,6 +2535,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     { label: 'শিক্ষক প্যানেল', val: teachers.length, color: 'text-[#024523]', icon: UserCheck, tab: 'teachers' as AdminTab },
                     { label: 'সাধারণ জিজ্ঞাসা (FAQ)', val: faqs.length, color: 'text-[#b57d07]', icon: HelpCircle, tab: 'faqs' as AdminTab },
                     { label: 'অপঠিত / খোলা বার্তা', val: openInquiriesCount, color: 'text-[#a80c24]', icon: Inbox, tab: 'inquiries' as AdminTab },
+                    { label: 'অপেক্ষমাণ ট্রায়াল বুকিং', val: pendingTrialsCount, color: 'text-[#b57d07]', icon: CalendarCheck, tab: 'trials' as AdminTab },
+                    { label: 'শিক্ষক/সহযোগী আবেদন', val: pendingJoinsCount, color: 'text-[#a80c24]', icon: HeartHandshake, tab: 'joins' as AdminTab },
+                    { label: 'ফি ও প্যাকেজ কার্ড', val: packages.length, color: 'text-[#036635]', icon: Layers, tab: 'packages' as AdminTab },
+                    { label: 'ব্লগ ও রিসোর্স', val: articles.length, color: 'text-[#024523]', icon: Newspaper, tab: 'articles' as AdminTab },
                   ].map((card) => {
                     const Icon = card.icon;
                     return (
@@ -1824,7 +2638,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       required
                       value={stUserId}
                       onChange={(e) => setStUserId(e.target.value)}
-                      placeholder="ইউজার আইডি (যেমন: ELQ-1001) *"
+                      placeholder="ইউজার আইডি (যেমন: ELQBD-1001) *"
                       className={`${inputCls} uppercase font-semibold`}
                     />
                     <div className="relative">
@@ -1897,14 +2711,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        setStUserId(generateStudentId());
-                        setStPassword(generateTemporaryPassword(10));
-                        setShowStPass(true);
+                        setStUserId(
+                          generateStudentId(students.map((s) => s.studentId || ''))
+                        );
                       }}
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#fdf6dc] border border-[#ebb834]/60 hover:bg-[#faeab6] text-[#102319] text-[13px] font-bold cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4 text-[#a87708]" />
-                      অটো আইডি ও পাসওয়ার্ড বসান
+                      অটো আইডি বসান (ELQBD)
                     </button>
                   </div>
                 </form>
@@ -2076,6 +2890,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 ? 'বাতিল'
                                 : 'অপেক্ষমাণ'}
                             </span>
+                            {(() => {
+                              const matchedStudent = students.find(
+                                (s) => s.uid === adm.applicantUid && s.studentId
+                              );
+                              return matchedStudent?.studentId ? (
+                                <span className="text-[11.5px] font-bold px-2.5 py-0.5 rounded-full bg-[#eef6f0] border border-[#036635]/20 text-[#036635]">
+                                  ID: {matchedStudent.studentId}
+                                </span>
+                              ) : null;
+                            })()}
                           </div>
                           <p className="text-[13.5px] font-semibold text-[#036635]">
                             {adm.courseTitle} · {adm.preferredTime}
@@ -2110,7 +2934,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <Sparkles className="w-3.5 h-3.5 text-[#f5cb4f]" />
                           {approvingAdmId === adm.id
                             ? 'আইডি তৈরি হচ্ছে...'
-                            : 'অনুমোদন ও অটো আইডি তৈরি'}
+                            : 'অনুমোদন ও ELQBD আইডি তৈরি'}
                         </button>
                         <button
                           type="button"
@@ -2133,9 +2957,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             setStCountry(adm.country);
                             setStPhone(adm.phone);
                             setStCourseId(adm.courseId);
-                            setStUserId(generateStudentId());
-                            setStPassword(generateTemporaryPassword(10));
-                            setShowStPass(true);
+                            setStUserId(
+                              generateStudentId(students.map((s) => s.studentId || ''))
+                            );
+                            setStPassword('');
                             setActiveTab('students');
                           }}
                           className="px-3.5 py-1.5 rounded-full bg-[#ebb834] text-[#102319] text-[12px] font-bold cursor-pointer"
@@ -2633,10 +3458,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </div>
                   <textarea required rows={2} value={courseDescBn} onChange={(e) => setCourseDescBn(e.target.value)} placeholder="কোর্সের বিবরণ (বাংলা) *" className={inputCls} />
                   <textarea rows={2} value={courseDescEn} onChange={(e) => setCourseDescEn(e.target.value)} placeholder="Course Description (English)" className={inputCls} />
-                  <button type="submit" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#036635] text-white text-[14px] font-bold cursor-pointer">
-                    <CheckCircle2 className="w-4 h-4" />
-                    {editingCourse ? 'কোর্স আপডেট করুন' : 'কোর্স প্রকাশ করুন'}
-                  </button>
+                  <label className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={courseFeatured}
+                      onChange={(e) => setCourseFeatured(e.target.checked)}
+                      className="w-4 h-4 accent-[#036635]"
+                    />
+                    জনপ্রিয় / ফিচার্ড কোর্স হিসেবে দেখান
+                  </label>
+                  <div>
+                    <button type="submit" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#036635] text-white text-[14px] font-bold cursor-pointer">
+                      <CheckCircle2 className="w-4 h-4" />
+                      {editingCourse ? 'কোর্স আপডেট করুন' : 'কোর্স প্রকাশ করুন'}
+                    </button>
+                  </div>
                 </form>
 
                 <div className="grid md:grid-cols-2 gap-3.5">
@@ -2713,7 +3549,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {liveClasses.map((cls) => (
                     <div key={cls.id} className="bg-white rounded-xl p-4 border border-emerald-900/12 flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="font-bold text-[#102319]">{cls.titleBn}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-bold text-[#102319]">{cls.titleBn}</p>
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                              cls.status === 'live'
+                                ? 'bg-[#a80c24] text-white'
+                                : cls.status === 'completed'
+                                ? 'bg-slate-200 text-slate-700'
+                                : 'bg-[#036635]/12 text-[#036635]'
+                            }`}
+                          >
+                            {cls.status === 'live' ? 'চলমান (Live)' : cls.status === 'completed' ? 'সম্পন্ন' : 'নির্ধারিত'}
+                          </span>
+                        </div>
                         <p className="text-[12.5px] text-slate-500">
                           {DAY_LABELS[cls.dayOfWeek].bn} · {cls.timeBst} BST · {cls.instructor}
                         </p>
@@ -2732,6 +3581,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         >
                           {cls.status === 'live' ? 'লাইভ বন্ধ করুন' : 'লাইভ শুরু করুন'}
                         </button>
+                        {cls.status !== 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickClassStatus(cls, 'completed')}
+                            className="px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:border-[#036635] text-[12px] font-semibold cursor-pointer"
+                          >
+                            সম্পন্ন
+                          </button>
+                        )}
                         <button type="button" onClick={() => startEditClass(cls)} className="p-2 rounded-lg text-[#036635] hover:bg-[#036635]/10 cursor-pointer">
                           <Edit3 className="w-4 h-4" />
                         </button>
@@ -3031,7 +3889,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           {inq.status === 'resolved' ? 'পুনরায় খুলুন' : 'সমাধানকৃত চিহ্নিত করুন'}
                         </button>
                         <a
-                          href={`mailto:${inq.email}`}
+                          href={`mailto:${inq.email.replace(/[\r\n?#&\s]/g, '')}`}
                           className="px-3.5 py-1.5 rounded-full border border-emerald-900/20 text-[12px] font-semibold text-[#102319]"
                         >
                           ইমেইল উত্তর
@@ -3052,6 +3910,486 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 )}
               </div>
             )}
+
+            {/* ==================== FEE PACKAGES ==================== */}
+            {activeTab === 'packages' && (
+              <div className="grid xl:grid-cols-12 gap-5 items-start">
+                <form
+                  onSubmit={handleSavePkg}
+                  className="xl:col-span-5 bg-white rounded-2xl p-5 border border-emerald-900/12 border-t-[4px] border-t-[#ebb834] space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[16px] font-bold text-[#102319]">
+                      {editingPkg ? 'প্যাকেজ সম্পাদনা' : 'নতুন প্যাকেজ যুক্ত করুন'}
+                    </h3>
+                    {editingPkg && (
+                      <button
+                        type="button"
+                        onClick={resetPkgForm}
+                        className="text-[12px] font-semibold text-[#a80c24] cursor-pointer"
+                      >
+                        বাতিল
+                      </button>
+                    )}
+                  </div>
+                  <input required maxLength={140} value={pkgTitleBn} onChange={(e) => setPkgTitleBn(e.target.value)} placeholder="শিরোনাম (বাংলা) *" className={inputCls} />
+                  <input maxLength={140} value={pkgTitleEn} onChange={(e) => setPkgTitleEn(e.target.value)} placeholder="Title (English)" className={inputCls} />
+                  <input maxLength={240} value={pkgSubtitleBn} onChange={(e) => setPkgSubtitleBn(e.target.value)} placeholder="সাবটাইটেল (বাংলা)" className={inputCls} />
+                  <input maxLength={240} value={pkgSubtitleEn} onChange={(e) => setPkgSubtitleEn(e.target.value)} placeholder="Subtitle (English)" className={inputCls} />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <input maxLength={80} value={pkgClassesBn} onChange={(e) => setPkgClassesBn(e.target.value)} placeholder="সপ্তাহে ক্লাস (বাংলা)" className={inputCls} />
+                    <input maxLength={80} value={pkgClassesEn} onChange={(e) => setPkgClassesEn(e.target.value)} placeholder="Classes/wk (EN)" className={inputCls} />
+                    <input maxLength={80} value={pkgDurationBn} onChange={(e) => setPkgDurationBn(e.target.value)} placeholder="সময়কাল (বাংলা)" className={inputCls} />
+                    <input maxLength={80} value={pkgDurationEn} onChange={(e) => setPkgDurationEn(e.target.value)} placeholder="Duration (EN)" className={inputCls} />
+                    <input maxLength={80} value={pkgHadiyaBn} onChange={(e) => setPkgHadiyaBn(e.target.value)} placeholder="হাদিয়া লেবেল (বাংলা)" className={inputCls} />
+                    <input maxLength={80} value={pkgHadiyaEn} onChange={(e) => setPkgHadiyaEn(e.target.value)} placeholder="Hadiya label (EN)" className={inputCls} />
+                  </div>
+                  <textarea rows={3} value={pkgFeaturesBn} onChange={(e) => setPkgFeaturesBn(e.target.value)} placeholder="বৈশিষ্ট্যসমূহ বাংলায় (প্রতি লাইনে একটি, সর্বোচ্চ ১২টি)" className={inputCls} />
+                  <textarea rows={3} value={pkgFeaturesEn} onChange={(e) => setPkgFeaturesEn(e.target.value)} placeholder="Features in English (one per line, max 12)" className={inputCls} />
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#102319] cursor-pointer">
+                      <input type="checkbox" checked={pkgRecommended} onChange={(e) => setPkgRecommended(e.target.checked)} className="rounded accent-[#036635]" />
+                      জনপ্রিয় / Recommended
+                    </label>
+                    <input type="number" min={0} max={500} value={pkgOrder} onChange={(e) => setPkgOrder(e.target.value)} placeholder="ক্রম" className="w-24 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[13px]" />
+                  </div>
+                  <button type="submit" className="w-full py-2.5 rounded-full bg-[#036635] hover:bg-[#024523] text-white font-bold text-[13.5px] cursor-pointer">
+                    {editingPkg ? 'পরিবর্তন সংরক্ষণ করুন' : 'প্যাকেজ যুক্ত করুন'}
+                  </button>
+                </form>
+
+                <div className="xl:col-span-7 space-y-3">
+                  {packages.map((pkg) => (
+                    <div key={pkg.id} className="bg-white rounded-2xl p-4 border border-emerald-900/12 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-bold text-[15.5px] text-[#102319]">{pkg.titleBn}</h4>
+                          {pkg.recommended && (
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#ebb834]/30 text-[#6b4f06]">
+                              জনপ্রিয়
+                            </span>
+                          )}
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#036635]/10 text-[#036635]">
+                            {pkg.hadiyaLabelBn}
+                          </span>
+                        </div>
+                        <p className="text-[12.5px] text-slate-500 mt-0.5">
+                          {pkg.classesPerWeekBn} · {pkg.durationBn} · {pkg.featuresBn.length}টি সুবিধা
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" onClick={() => startEditPkg(pkg)} className="p-2 rounded-lg text-[#036635] hover:bg-[#eef6f0] cursor-pointer" title="সম্পাদনা">
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        {renderDeleteButton(`pkg-${pkg.id}`, () => handleDeletePkg(pkg.id))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ==================== BLOG & ISLAMIC RESOURCES ==================== */}
+            {activeTab === 'articles' && (
+              <div className="grid xl:grid-cols-12 gap-5 items-start">
+                <form
+                  onSubmit={handleSaveArticle}
+                  className="xl:col-span-5 bg-white rounded-2xl p-5 border border-emerald-900/12 border-t-[4px] border-t-[#036635] space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[16px] font-bold text-[#102319]">
+                      {editingArticle ? 'লেখা সম্পাদনা' : 'নতুন ব্লগ/রিসোর্স যুক্ত করুন'}
+                    </h3>
+                    {editingArticle && (
+                      <button type="button" onClick={resetArticleForm} className="text-[12px] font-semibold text-[#a80c24] cursor-pointer">
+                        বাতিল
+                      </button>
+                    )}
+                  </div>
+                  <input required maxLength={200} value={artTitleBn} onChange={(e) => setArtTitleBn(e.target.value)} placeholder="শিরোনাম (বাংলা) *" className={inputCls} />
+                  <input maxLength={200} value={artTitleEn} onChange={(e) => setArtTitleEn(e.target.value)} placeholder="Title (English)" className={inputCls} />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <select value={artCategory} onChange={(e) => setArtCategory(e.target.value as ArticleCategory)} className={inputCls}>
+                      <option value="tajweed">তাজবীদ গাইড</option>
+                      <option value="article">প্রবন্ধ ও গাইড</option>
+                      <option value="dua">দোয়া ও আমল</option>
+                      <option value="masail">হিফজ ও মাসায়েল</option>
+                    </select>
+                    <input maxLength={60} value={artDateLabel} onChange={(e) => setArtDateLabel(e.target.value)} placeholder="তারিখ লেবেল" className={inputCls} />
+                  </div>
+                  <input maxLength={600} value={artArabicVerse} onChange={(e) => setArtArabicVerse(e.target.value)} placeholder="আরবি আয়াত/দোয়া (ঐচ্ছিক)" dir="rtl" className={`${inputCls} font-arabic text-[16px]`} />
+                  <textarea required rows={2} maxLength={400} value={artExcerptBn} onChange={(e) => setArtExcerptBn(e.target.value)} placeholder="সংক্ষিপ্ত সারসংক্ষেপ (বাংলা) *" className={inputCls} />
+                  <textarea rows={2} maxLength={400} value={artExcerptEn} onChange={(e) => setArtExcerptEn(e.target.value)} placeholder="Short excerpt (English)" className={inputCls} />
+                  <textarea required rows={4} maxLength={8000} value={artBodyBn} onChange={(e) => setArtBodyBn(e.target.value)} placeholder="মূল লেখা (বাংলা) *" className={inputCls} />
+                  <textarea rows={3} maxLength={8000} value={artBodyEn} onChange={(e) => setArtBodyEn(e.target.value)} placeholder="Full body (English)" className={inputCls} />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <input maxLength={120} value={artAuthorBn} onChange={(e) => setArtAuthorBn(e.target.value)} placeholder="লেখক (বাংলা)" className={inputCls} />
+                    <input maxLength={120} value={artAuthorEn} onChange={(e) => setArtAuthorEn(e.target.value)} placeholder="Author (EN)" className={inputCls} />
+                    <input maxLength={40} value={artReadTimeBn} onChange={(e) => setArtReadTimeBn(e.target.value)} placeholder="পড়ার সময় (বাংলা)" className={inputCls} />
+                    <input maxLength={40} value={artReadTimeEn} onChange={(e) => setArtReadTimeEn(e.target.value)} placeholder="Read time (EN)" className={inputCls} />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#102319] cursor-pointer">
+                      <input type="checkbox" checked={artFeatured} onChange={(e) => setArtFeatured(e.target.checked)} className="rounded accent-[#036635]" />
+                      ফিচার্ড লেখা
+                    </label>
+                    <input type="number" min={0} max={500} value={artOrder} onChange={(e) => setArtOrder(e.target.value)} placeholder="ক্রম" className="w-24 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[13px]" />
+                  </div>
+                  <button type="submit" className="w-full py-2.5 rounded-full bg-[#036635] hover:bg-[#024523] text-white font-bold text-[13.5px] cursor-pointer">
+                    {editingArticle ? 'লেখা হালনাগাদ করুন' : 'লেখা প্রকাশ করুন'}
+                  </button>
+                </form>
+
+                <div className="xl:col-span-7 space-y-3">
+                  {articles.map((art) => (
+                    <div key={art.id} className="bg-white rounded-2xl p-4 border border-emerald-900/12 flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-bold text-[#a80c24]">{art.category.toUpperCase()} · {art.dateLabel}</p>
+                        <h4 className="font-bold text-[15.5px] text-[#102319] mt-0.5">{art.titleBn}</h4>
+                        <p className="text-[12.5px] text-slate-600 line-clamp-2 mt-1">{art.excerptBn}</p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button type="button" onClick={() => startEditArticle(art)} className="p-2 rounded-lg text-[#036635] hover:bg-[#eef6f0] cursor-pointer" title="সম্পাদনা">
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        {renderDeleteButton(`art-${art.id}`, () => handleDeleteArticle(art.id))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ==================== GALLERY ==================== */}
+            {activeTab === 'gallery' && (
+              <div className="grid xl:grid-cols-12 gap-5 items-start">
+                <form
+                  onSubmit={handleSaveGallery}
+                  className="xl:col-span-5 bg-white rounded-2xl p-5 border border-emerald-900/12 border-t-[4px] border-t-[#ebb834] space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[16px] font-bold text-[#102319]">
+                      {editingGallery ? 'গ্যালারি সম্পাদনা' : 'নতুন ছবি/ভিডিও যুক্ত করুন'}
+                    </h3>
+                    {editingGallery && (
+                      <button type="button" onClick={resetGalleryForm} className="text-[12px] font-semibold text-[#a80c24] cursor-pointer">
+                        বাতিল
+                      </button>
+                    )}
+                  </div>
+                  <input required maxLength={160} value={galTitleBn} onChange={(e) => setGalTitleBn(e.target.value)} placeholder="শিরোনাম (বাংলা) *" className={inputCls} />
+                  <input maxLength={160} value={galTitleEn} onChange={(e) => setGalTitleEn(e.target.value)} placeholder="Title (English)" className={inputCls} />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <select value={galMediaType} onChange={(e) => setGalMediaType(e.target.value as GalleryMediaType)} className={inputCls}>
+                      <option value="photo">ছবি (Photo)</option>
+                      <option value="video">ভিডিও (Video)</option>
+                    </select>
+                    <input type="number" min={0} max={500} value={galOrder} onChange={(e) => setGalOrder(e.target.value)} placeholder="ক্রম" className={inputCls} />
+                    <input maxLength={80} value={galCategoryBn} onChange={(e) => setGalCategoryBn(e.target.value)} placeholder="ক্যাটাগরি (বাংলা)" className={inputCls} />
+                    <input maxLength={80} value={galCategoryEn} onChange={(e) => setGalCategoryEn(e.target.value)} placeholder="Category (EN)" className={inputCls} />
+                  </div>
+                  <input required maxLength={500} value={galImageUrl} onChange={(e) => setGalImageUrl(e.target.value)} placeholder="ছবির URL (https://... বা /assets/...)" className={inputCls} />
+                  {galMediaType === 'video' && (
+                    <input maxLength={500} value={galVideoUrl} onChange={(e) => setGalVideoUrl(e.target.value)} placeholder="ভিডিও লিংক (https://...)" className={inputCls} />
+                  )}
+                  <textarea rows={2} maxLength={400} value={galCaptionBn} onChange={(e) => setGalCaptionBn(e.target.value)} placeholder="ক্যাপশন (বাংলা)" className={inputCls} />
+                  <textarea rows={2} maxLength={400} value={galCaptionEn} onChange={(e) => setGalCaptionEn(e.target.value)} placeholder="Caption (English)" className={inputCls} />
+                  <button type="submit" className="w-full py-2.5 rounded-full bg-[#036635] hover:bg-[#024523] text-white font-bold text-[13.5px] cursor-pointer">
+                    {editingGallery ? 'হালনাগাদ করুন' : 'গ্যালারিতে যুক্ত করুন'}
+                  </button>
+                </form>
+
+                <div className="xl:col-span-7 grid sm:grid-cols-2 gap-3.5">
+                  {gallery.map((g) => (
+                    <div key={g.id} className="bg-white rounded-2xl overflow-hidden border border-emerald-900/12 flex flex-col">
+                      <img src={normalizeSafeMediaUrl(g.imageUrl) || '/assets/og-banner.jpg'} alt={g.titleBn} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-36 object-cover bg-slate-100" />
+                      <div className="p-3.5 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-[#036635]">
+                            {g.mediaType === 'video' ? 'ভিডিও' : 'ছবি'} · {g.categoryBn || 'একাডেমি'}
+                          </p>
+                          <h4 className="font-bold text-[14px] text-[#102319] truncate">{g.titleBn}</h4>
+                        </div>
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <button type="button" onClick={() => startEditGallery(g)} className="p-1.5 rounded-lg text-[#036635] hover:bg-[#eef6f0] cursor-pointer">
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          {renderDeleteButton(`gal-${g.id}`, () => handleDeleteGallery(g.id))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ==================== OFFICIAL POLICIES ==================== */}
+            {activeTab === 'policies' && (
+              <div className="grid xl:grid-cols-12 gap-5 items-start">
+                <div className="xl:col-span-4 space-y-2.5">
+                  {policies.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => startEditPolicy(p)}
+                      className={`w-full text-left p-4 rounded-2xl border transition-colors cursor-pointer ${
+                        editingPolicy?.id === p.id
+                          ? 'bg-[#036635] text-white border-[#036635]'
+                          : 'bg-white text-[#102319] border-emerald-900/12 hover:bg-[#f2f7f3]'
+                      }`}
+                    >
+                      <p className="font-bold text-[14.5px]">{p.titleBn}</p>
+                      <p className={`text-[12px] mt-0.5 ${editingPolicy?.id === p.id ? 'text-white/80' : 'text-slate-500'}`}>
+                        {p.updatedLabel}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="xl:col-span-8">
+                  {!editingPolicy ? (
+                    <div className="bg-white rounded-2xl p-8 border border-emerald-900/12 text-center text-slate-600 text-[14px]">
+                      বাম পাশের তালিকা থেকে যেকোনো একটি নীতিমালা নির্বাচন করে সম্পাদনা করুন।
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={handleSavePolicy}
+                      className="bg-white rounded-2xl p-5 border border-emerald-900/12 border-t-[4px] border-t-[#036635] space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-[16px] font-bold text-[#102319]">
+                          সম্পাদনা: {editingPolicy.titleBn} ({editingPolicy.slug})
+                        </h3>
+                        <button type="button" onClick={() => setEditingPolicy(null)} className="text-[12px] font-semibold text-[#a80c24] cursor-pointer">
+                          বন্ধ করুন
+                        </button>
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-2.5">
+                        <input required maxLength={160} value={polTitleBn} onChange={(e) => setPolTitleBn(e.target.value)} placeholder="শিরোনাম (বাংলা) *" className={inputCls} />
+                        <input maxLength={160} value={polTitleEn} onChange={(e) => setPolTitleEn(e.target.value)} placeholder="Title (English)" className={inputCls} />
+                      </div>
+                      <input required maxLength={60} value={polUpdatedLabel} onChange={(e) => setPolUpdatedLabel(e.target.value)} placeholder="সর্বশেষ হালনাগাদ লেবেল" className={inputCls} />
+                      <textarea rows={2} maxLength={400} value={polSummaryBn} onChange={(e) => setPolSummaryBn(e.target.value)} placeholder="সংক্ষিপ্ত সারসংক্ষেপ (বাংলা)" className={inputCls} />
+                      <textarea rows={2} maxLength={400} value={polSummaryEn} onChange={(e) => setPolSummaryEn(e.target.value)} placeholder="Short summary (English)" className={inputCls} />
+                      <textarea required rows={6} maxLength={12000} value={polBodyBn} onChange={(e) => setPolBodyBn(e.target.value)} placeholder="বিস্তারিত নীতিমালা (বাংলা) *" className={inputCls} />
+                      <textarea rows={6} maxLength={12000} value={polBodyEn} onChange={(e) => setPolBodyEn(e.target.value)} placeholder="Full policy text (English)" className={inputCls} />
+                      <button type="submit" className="px-7 py-2.5 rounded-full bg-[#036635] hover:bg-[#024523] text-white font-bold text-[13.5px] cursor-pointer">
+                        নীতিমালা সংরক্ষণ করুন
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ==================== FREE TRIAL BOOKINGS ==================== */}
+            {activeTab === 'trials' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-1.5">
+                  {(['all', 'pending', 'scheduled', 'completed', 'cancelled'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setTrialFilter(st)}
+                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
+                        trialFilter === st
+                          ? 'bg-[#036635] text-white'
+                          : 'bg-white border border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {st === 'all' ? 'সকল' : st === 'pending' ? 'অপেক্ষমাণ' : st === 'scheduled' ? 'নির্ধারিত' : st === 'completed' ? 'সম্পন্ন' : 'বাতিল'}
+                    </button>
+                  ))}
+                </div>
+
+                {filteredTrials.length === 0 ? (
+                  <div className="bg-white rounded-2xl p-8 border border-emerald-900/12 text-center text-slate-600 text-[14px]">
+                    এই তালিকায় কোনো ফ্রি ট্রায়াল বুকিং নেই।
+                  </div>
+                ) : (
+                  filteredTrials.map((tb) => {
+                    const waDigits = tb.phone.replace(/[^0-9]/g, '');
+                    return (
+                      <div key={tb.id} className="bg-white rounded-2xl p-5 border border-emerald-900/12 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-bold text-[16px] text-[#102319]">{tb.name}</p>
+                              <span
+                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                                  tb.status === 'completed'
+                                    ? 'bg-[#036635]/12 text-[#036635]'
+                                    : tb.status === 'scheduled'
+                                    ? 'bg-[#024523]/12 text-[#024523]'
+                                    : tb.status === 'cancelled'
+                                    ? 'bg-[#a80c24]/12 text-[#a80c24]'
+                                    : 'bg-[#ebb834]/30 text-[#6b4f06]'
+                                }`}
+                              >
+                                {tb.status === 'pending'
+                                  ? 'অপেক্ষমাণ'
+                                  : tb.status === 'scheduled'
+                                  ? 'নির্ধারিত'
+                                  : tb.status === 'completed'
+                                  ? 'সম্পন্ন'
+                                  : 'বাতিল'}
+                              </span>
+                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#eef6f0] text-[#024523]">
+                                {tb.genderBatch === 'kids' ? 'শিশু-কিশোর' : tb.genderBatch === 'female' ? 'বোনদের ব্যাচ' : 'ভাইদের ব্যাচ'}
+                              </span>
+                            </div>
+                            <p className="text-[12.5px] text-slate-600 mt-1">
+                              {tb.courseTitle} · বয়স: {tb.age} · {tb.country} · {tb.email} · {tb.phone}
+                            </p>
+                            {tb.notes && (
+                              <p className="text-[13px] text-slate-700 mt-1.5 bg-[#f5f7f5] rounded-lg px-3 py-2">{tb.notes}</p>
+                            )}
+                          </div>
+                          {renderDeleteButton(`trial-${tb.id}`, () => handleDeleteTrial(tb.id))}
+                        </div>
+                        <div className="grid sm:grid-cols-2 gap-2.5">
+                          <input
+                            value={trialTimeDraft[tb.id] ?? tb.preferredTime}
+                            onChange={(e) => setTrialTimeDraft((p) => ({ ...p, [tb.id]: e.target.value }))}
+                            placeholder="নির্ধারিত সময়"
+                            className={inputCls}
+                          />
+                          <input
+                            value={trialNoteDraft[tb.id] ?? tb.adminNote ?? ''}
+                            onChange={(e) => setTrialNoteDraft((p) => ({ ...p, [tb.id]: e.target.value }))}
+                            placeholder="অ্যাডমিন নোট"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button type="button" onClick={() => handleUpdateTrial(tb, 'scheduled')} className="px-3.5 py-1.5 rounded-full bg-[#036635] text-white text-[12px] font-bold cursor-pointer">
+                            শিডিউল করুন
+                          </button>
+                          <button type="button" onClick={() => handleUpdateTrial(tb, 'completed')} className="px-3.5 py-1.5 rounded-full bg-[#024523] text-white text-[12px] font-bold cursor-pointer">
+                            সম্পন্ন
+                          </button>
+                          <button type="button" onClick={() => handleUpdateTrial(tb, 'cancelled')} className="px-3.5 py-1.5 rounded-full bg-[#a80c24]/10 text-[#a80c24] text-[12px] font-bold cursor-pointer">
+                            বাতিল
+                          </button>
+                          {waDigits.length >= 6 && (
+                            <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" className="px-3.5 py-1.5 rounded-full bg-[#1b8f4c] text-white text-[12px] font-bold">
+                              WhatsApp
+                            </a>
+                          )}
+                          <a href={`mailto:${tb.email.replace(/[\r\n?#&\s]/g, '')}`} className="px-3.5 py-1.5 rounded-full border border-emerald-900/20 text-[12px] font-semibold text-[#102319]">
+                            ইমেইল
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* ==================== JOIN US APPLICATIONS ==================== */}
+            {activeTab === 'joins' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-1.5">
+                  {(['all', 'pending', 'reviewed', 'accepted', 'rejected'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setJoinFilter(st)}
+                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
+                        joinFilter === st
+                          ? 'bg-[#036635] text-white'
+                          : 'bg-white border border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {st === 'all' ? 'সকল' : st === 'pending' ? 'অপেক্ষমাণ' : st === 'reviewed' ? 'পর্যালোচিত' : st === 'accepted' ? 'গৃহীত' : 'প্রত্যাখ্যাত'}
+                    </button>
+                  ))}
+                </div>
+
+                {filteredJoins.length === 0 ? (
+                  <div className="bg-white rounded-2xl p-8 border border-emerald-900/12 text-center text-slate-600 text-[14px]">
+                    এই তালিকায় কোনো শিক্ষক বা সহযোগীর আবেদন নেই।
+                  </div>
+                ) : (
+                  filteredJoins.map((app) => {
+                    const waDigits = app.phone.replace(/[^0-9]/g, '');
+                    return (
+                      <div key={app.id} className="bg-white rounded-2xl p-5 border border-emerald-900/12 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-bold text-[16px] text-[#102319]">{app.fullName}</p>
+                              <span
+                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                                  app.status === 'accepted'
+                                    ? 'bg-[#036635]/12 text-[#036635]'
+                                    : app.status === 'rejected'
+                                    ? 'bg-[#a80c24]/12 text-[#a80c24]'
+                                    : 'bg-[#ebb834]/30 text-[#6b4f06]'
+                                }`}
+                              >
+                                {app.status === 'pending'
+                                  ? 'অপেক্ষমাণ'
+                                  : app.status === 'reviewed'
+                                  ? 'পর্যালোচিত'
+                                  : app.status === 'accepted'
+                                  ? 'গৃহীত'
+                                  : 'প্রত্যাখ্যাত'}
+                              </span>
+                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#eef6f0] text-[#024523]">
+                                {app.roleType === 'male-teacher'
+                                  ? 'উস্তায (শিক্ষক)'
+                                  : app.roleType === 'female-teacher'
+                                  ? 'মুয়াল্লিমা (শিক্ষিকা)'
+                                  : app.roleType === 'volunteer'
+                                  ? 'স্বেচ্ছাসেবক'
+                                  : 'সহযোগী / পার্টনার'}
+                              </span>
+                            </div>
+                            <p className="text-[12.5px] text-slate-600 mt-1">
+                              {app.country} · {app.email} · {app.phone}
+                            </p>
+                            <p className="text-[13px] text-slate-700 mt-1">
+                              <strong>যোগ্যতা:</strong> {app.qualification} · <strong>অভিজ্ঞতা:</strong> {app.experience} · <strong>সময়:</strong> {app.preferredHours}
+                            </p>
+                            {app.message && (
+                              <p className="text-[13px] text-slate-700 mt-1.5 bg-[#f5f7f5] rounded-lg px-3 py-2">{app.message}</p>
+                            )}
+                          </div>
+                          {renderDeleteButton(`join-${app.id}`, () => handleDeleteJoin(app.id))}
+                        </div>
+                        <input
+                          value={joinNoteDraft[app.id] ?? app.adminNote ?? ''}
+                          onChange={(e) => setJoinNoteDraft((p) => ({ ...p, [app.id]: e.target.value }))}
+                          placeholder="অ্যাডমিন নোট"
+                          className={inputCls}
+                        />
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button type="button" onClick={() => handleUpdateJoin(app, 'reviewed')} className="px-3.5 py-1.5 rounded-full bg-[#ebb834] text-[#102319] text-[12px] font-bold cursor-pointer">
+                            পর্যালোচিত
+                          </button>
+                          <button type="button" onClick={() => handleUpdateJoin(app, 'accepted')} className="px-3.5 py-1.5 rounded-full bg-[#036635] text-white text-[12px] font-bold cursor-pointer">
+                            গ্রহণ করুন
+                          </button>
+                          <button type="button" onClick={() => handleUpdateJoin(app, 'rejected')} className="px-3.5 py-1.5 rounded-full bg-[#a80c24]/10 text-[#a80c24] text-[12px] font-bold cursor-pointer">
+                            প্রত্যাখ্যান
+                          </button>
+                          {waDigits.length >= 6 && (
+                            <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" className="px-3.5 py-1.5 rounded-full bg-[#1b8f4c] text-white text-[12px] font-bold">
+                              WhatsApp
+                            </a>
+                          )}
+                          <a href={`mailto:${app.email.replace(/[\r\n?#&\s]/g, '')}`} className="px-3.5 py-1.5 rounded-full border border-emerald-900/20 text-[12px] font-semibold text-[#102319]">
+                            ইমেইল
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -3061,22 +4399,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         (() => {
           const portalUrl =
             typeof window !== 'undefined' ? window.location.origin : '';
-          const messageBody = [
-            `আসসালামু আলাইকুম ${issuedCredential.studentName},`,
-            `অভিনন্দন! "সহজ কুরআন শিক্ষা বাংলাদেশ"-এ আপনার ভর্তি সফলভাবে অনুমোদিত হয়েছে।`,
-            ``,
-            `আপনার শিক্ষার্থী প্যানেলের লগইন তথ্য:`,
-            `• ওয়েবসাইট: ${portalUrl}`,
-            `• কোর্স: ${issuedCredential.courseTitle} (${issuedCredential.batchName})`,
-            `• ইউজার আইডি (User ID): ${issuedCredential.studentId}`,
-            `• পাসওয়ার্ড (Password): ${issuedCredential.tempPassword}`,
-            ``,
-            `লগইন করার নিয়ম: ওয়েবসাইটে গিয়ে "লগইন" → "শিক্ষার্থী লগইন" ট্যাবে আপনার User ID ও Password দিয়ে প্রবেশ করুন।`,
-            `প্রয়োজনে হেল্পলাইন ও হোয়াটসঅ্যাপ: ${siteSettings.helplinePhone || '+8801518-494454'}`,
-            ``,
-            `— সহজ কুরআন শিক্ষা বাংলাদেশ`,
-            `Easy Learn Quran Bangladesh`,
-          ].join('\n');
+          const isKeepPass = Boolean(issuedCredential.keepAdmissionPassword);
+          const messageBody = isKeepPass
+            ? [
+                `আসসালামু আলাইকুম ${issuedCredential.studentName},`,
+                `অভিনন্দন! "সহজ কুরআন শিক্ষা বাংলাদেশ"-এ আপনার ভর্তি সফলভাবে অনুমোদিত হয়েছে।`,
+                ``,
+                `আপনার শিক্ষার্থী তথ্য:`,
+                `• ওয়েবসাইট: ${portalUrl}`,
+                `• কোর্স: ${issuedCredential.courseTitle} (${issuedCredential.batchName})`,
+                `• শিক্ষার্থী আইডি (Student ID): ${issuedCredential.studentId}`,
+                `• লগইন ইমেইল: ${issuedCredential.email || 'ভর্তির সময় ব্যবহৃত ইমেইল'}`,
+                `• পাসওয়ার্ড: অনলাইন ভর্তির সময় আপনার দেওয়া পাসওয়ার্ডটিই থাকবে।`,
+                ``,
+                `লগইন করার নিয়ম: ওয়েবসাইটে গিয়ে "লগইন" → "শিক্ষার্থী লগইন" ট্যাবে আপনার ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।`,
+                `প্রয়োজনে হেল্পলাইন ও হোয়াটসঅ্যাপ: ${siteSettings.helplinePhone || '+8801518-494454'}`,
+                ``,
+                `— সহজ কুরআন শিক্ষা বাংলাদেশ`,
+                `Easy Learn Quran Bangladesh`,
+              ].join('\n')
+            : [
+                `আসসালামু আলাইকুম ${issuedCredential.studentName},`,
+                `অভিনন্দন! "সহজ কুরআন শিক্ষা বাংলাদেশ"-এ আপনার ভর্তি সফলভাবে অনুমোদিত হয়েছে।`,
+                ``,
+                `আপনার শিক্ষার্থী প্যানেলের লগইন তথ্য:`,
+                `• ওয়েবসাইট: ${portalUrl}`,
+                `• কোর্স: ${issuedCredential.courseTitle} (${issuedCredential.batchName})`,
+                `• ইউজার আইডি (User ID): ${issuedCredential.studentId}`,
+                `• পাসওয়ার্ড (Password): ${issuedCredential.tempPassword || ''}`,
+                ``,
+                `লগইন করার নিয়ম: ওয়েবসাইটে গিয়ে "লগইন" → "শিক্ষার্থী লগইন" ট্যাবে আপনার User ID ও Password দিয়ে প্রবেশ করুন।`,
+                `প্রয়োজনে হেল্পলাইন ও হোয়াটসঅ্যাপ: ${siteSettings.helplinePhone || '+8801518-494454'}`,
+                ``,
+                `— সহজ কুরআন শিক্ষা বাংলাদেশ`,
+                `Easy Learn Quran Bangladesh`,
+              ].join('\n');
 
           const waUrl = buildWhatsAppCredentialUrl(
             issuedCredential.phone,
@@ -3084,7 +4441,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           );
           const mailUrl = buildMailtoCredentialUrl(
             issuedCredential.email,
-            `ভর্তি অনুমোদন ও লগইন তথ্য — ${issuedCredential.studentId} | সহজ কুরআন শিক্ষা বাংলাদেশ`,
+            `ভর্তি অনুমোদন ও শিক্ষার্থী আইডি — ${issuedCredential.studentId} | সহজ কুরআন শিক্ষা বাংলাদেশ`,
             messageBody
           );
 
@@ -3094,7 +4451,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onClick={() => setIssuedCredential(null)}
             >
               <div
-                className="animate-modal-in w-full max-w-lg bg-white rounded-2xl border border-[#ebb834]/50 shadow-2xl overflow-hidden"
+                className="animate-modal-in w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white rounded-2xl border border-[#ebb834]/50 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="bg-gradient-to-r from-[#013118] via-[#036635] to-[#013118] text-white px-6 py-4 flex items-center justify-between gap-3 border-b-2 border-[#ebb834]">
@@ -3104,7 +4461,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
                     <div>
                       <h3 className="text-[17px] font-bold">
-                        লগইন তথ্য অটো তৈরি হয়েছে!
+                        {isKeepPass
+                          ? 'ভর্তি অনুমোদিত ও শিক্ষার্থী আইডি তৈরি!'
+                          : 'শিক্ষার্থী অ্যাকাউন্ট তৈরি হয়েছে!'}
                       </h3>
                       <p className="text-[12px] text-[#f5cb4f]">
                         {issuedCredential.studentName} · {issuedCredential.courseTitle}
@@ -3125,7 +4484,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div className="rounded-xl bg-[#f2faf4] border border-emerald-900/15 p-3.5">
                       <p className="text-[11.5px] font-bold text-slate-500">
-                        ইউজার আইডি (User ID)
+                        শিক্ষার্থী আইডি (Serial / User ID)
                       </p>
                       <div className="flex items-center justify-between gap-2 mt-1">
                         <span className="text-[17px] font-bold text-[#024523] tracking-wide">
@@ -3146,37 +4505,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-[#fdf8e8] border border-[#ebb834]/45 p-3.5">
-                      <p className="text-[11.5px] font-bold text-slate-600">
-                        অস্থায়ী পাসওয়ার্ড (Password)
-                      </p>
-                      <div className="flex items-center justify-between gap-2 mt-1">
-                        <span className="text-[17px] font-bold text-[#102319] font-mono">
-                          {issuedCredential.tempPassword}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => copyText(issuedCredential.tempPassword, 'modal-pass')}
-                          className="p-1.5 rounded-lg bg-white border border-[#ebb834]/40 text-[#8f6708] cursor-pointer"
-                          title="কপি করুন"
-                        >
-                          {copiedId === 'modal-pass' ? (
-                            <Check className="w-4 h-4" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
-                        </button>
+                    {isKeepPass ? (
+                      <div className="rounded-xl bg-[#fdf8e8] border border-[#ebb834]/45 p-3.5">
+                        <p className="text-[11.5px] font-bold text-slate-600">
+                          পাসওয়ার্ড (Password)
+                        </p>
+                        <p className="text-[13.5px] font-bold text-[#102319] mt-1 leading-snug">
+                          ভর্তির সময় শিক্ষার্থীর দেওয়া পাসওয়ার্ডটিই থাকবে
+                        </p>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="rounded-xl bg-[#fdf8e8] border border-[#ebb834]/45 p-3.5">
+                        <p className="text-[11.5px] font-bold text-slate-600">
+                          নির্ধারিত পাসওয়ার্ড (Password)
+                        </p>
+                        <div className="flex items-center justify-between gap-2 mt-1">
+                          <span className="text-[17px] font-bold text-[#102319] font-mono">
+                            {issuedCredential.tempPassword}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(issuedCredential.tempPassword || '', 'modal-pass')
+                            }
+                            className="p-1.5 rounded-lg bg-white border border-[#ebb834]/40 text-[#8f6708] cursor-pointer"
+                            title="কপি করুন"
+                          >
+                            {copiedId === 'modal-pass' ? (
+                              <Check className="w-4 h-4" />
+                            ) : (
+                              <Copy className="w-4 h-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[12.5px] text-slate-600 leading-relaxed whitespace-pre-wrap max-h-40 overflow-y-auto">
                     {messageBody}
                   </div>
 
-                  <p className="text-[12px] font-medium text-[#a80c24] bg-[#fdf2f3] border border-[#a80c24]/20 rounded-xl px-3.5 py-2">
-                    নিরাপত্তার জন্য এই অস্থায়ী পাসওয়ার্ডটি ডাটাবেজে সংরক্ষণ করা হয়নি—পপ-আপ বন্ধ করার আগেই নিচের বাটন থেকে শিক্ষার্থীর WhatsApp বা ইমেইলে পাঠিয়ে দিন।
-                  </p>
+                  {!isKeepPass && (
+                    <p className="text-[12px] font-medium text-[#a80c24] bg-[#fdf2f3] border border-[#a80c24]/20 rounded-xl px-3.5 py-2">
+                      নিরাপত্তার জন্য এই পাসওয়ার্ডটি ডাটাবেজে সংরক্ষণ করা হয়নি—পপ-আপ বন্ধ করার আগেই নিচের বাটন থেকে শিক্ষার্থীর WhatsApp বা ইমেইলে পাঠিয়ে দিন।
+                    </p>
+                  )}
 
                   <div className="grid sm:grid-cols-2 gap-2.5">
                     {waUrl ? (

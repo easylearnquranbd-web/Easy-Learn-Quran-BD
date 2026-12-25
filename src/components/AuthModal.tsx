@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   sendEmailVerification,
   signInWithEmailAndPassword,
-  signInWithPopup,
 } from 'firebase/auth';
 import {
   AlertCircle,
@@ -19,7 +18,6 @@ import {
 import {
   ADMIN_EMAIL,
   auth,
-  googleProvider,
   normalizeStudentId,
   studentIdToEmail,
 } from '../firebase';
@@ -31,6 +29,7 @@ interface AuthModalProps {
   initialMode?: 'student' | 'admin';
   onClose: () => void;
   onSuccess: (mode: 'student' | 'admin') => void;
+  onGoToAdmission?: () => void;
 }
 
 function getAuthErrorMessage(err: unknown, lang: Language, isStudent: boolean): string {
@@ -45,8 +44,8 @@ function getAuthErrorMessage(err: unknown, lang: Language, isStudent: boolean): 
     case 'auth/user-not-found':
       if (isStudent) {
         return lang === 'en'
-          ? 'Invalid User ID or password. Please check with your Academy Admin.'
-          : 'ইউজার আইডি অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে সঠিক তথ্য দিন অথবা এডমিনের সাথে যোগাযোগ করুন।';
+          ? 'Invalid email / User ID or password. Please check your details and try again.'
+          : 'ইমেইল / ইউজার আইডি অথবা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে সঠিক তথ্য দিয়ে পুনরায় চেষ্টা করুন।';
       }
       return lang === 'en'
         ? 'Incorrect admin email or password. Please verify and try again.'
@@ -62,29 +61,19 @@ function getAuthErrorMessage(err: unknown, lang: Language, isStudent: boolean): 
     case 'auth/invalid-email':
       return lang === 'en'
         ? isStudent
-          ? 'Please enter a valid Student User ID (letters, numbers, - or _).'
+          ? 'Please enter a valid email address or Student User ID (letters, numbers, - or _).'
           : 'Please enter a valid email address.'
         : isStudent
-        ? 'সঠিক ইউজার আইডি লিখুন (ইংরেজি অক্ষর, সংখ্যা, - বা _)।'
+        ? 'সঠিক ইমেইল ঠিকানা অথবা ইউজার আইডি লিখুন (ইংরেজি অক্ষর, সংখ্যা, - বা _)।'
         : 'সঠিক ইমেইল ঠিকানা লিখুন।';
     case 'auth/too-many-requests':
       return lang === 'en'
         ? 'Too many attempts. Please wait a few minutes and try again.'
         : 'অতিরিক্ত ভুল চেষ্টার কারণে সাময়িকভাবে বন্ধ রয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';
     case 'auth/operation-not-allowed':
-      if (isStudent) {
-        return lang === 'en'
-          ? 'Email/Password sign-in is not enabled yet in Firebase Console. Please enable it under Authentication → Sign-in method, or use Google Sign-In below.'
-          : 'Firebase Console-এ Email/Password লগইন এখনো চালু করা হয়নি। Authentication → Sign-in method থেকে এটি চালু করুন, অথবা নিচের Google বাটন দিয়ে লগইন করুন।';
-      }
       return lang === 'en'
         ? 'Email/Password sign-in is not enabled yet in Firebase Console. Please enable it under Authentication → Sign-in method.'
         : 'Firebase Console-এ Email/Password লগইন এখনো চালু করা হয়নি। Authentication → Sign-in method থেকে এটি চালু করুন।';
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return lang === 'en'
-        ? 'Google sign-in popup was closed. Please try again.'
-        : 'Google লগইন পপ-আপ বন্ধ হয়ে গেছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।';
     case 'auth/network-request-failed':
       return lang === 'en'
         ? 'Network error. Please check your internet connection.'
@@ -101,12 +90,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialMode = 'student',
   onClose,
   onSuccess,
+  onGoToAdmission,
 }) => {
   const isEn = lang === 'en';
   const [mode, setMode] = useState<'student' | 'admin'>(initialMode);
 
-  // Student fields
-  const [studentId, setStudentId] = useState('');
+  // Student fields (supports both Email and Admin-provisioned User ID)
+  const [studentIdentifier, setStudentIdentifier] = useState('');
   const [studentPassword, setStudentPassword] = useState('');
   const [showStudentPass, setShowStudentPass] = useState(false);
 
@@ -130,15 +120,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setError('');
     setInfoMsg('');
 
-    const cleanId = normalizeStudentId(studentId);
-    if (!cleanId || cleanId.length < 3) {
+    const raw = studentIdentifier.trim();
+    if (!raw) {
       setError(
         isEn
-          ? 'Please enter a valid User ID (at least 3 characters).'
-          : 'অনুগ্রহ করে আপনার সঠিক ইউজার আইডি লিখুন (কমপক্ষে ৩ অক্ষর)।'
+          ? 'Please enter your registered Email or Student User ID.'
+          : 'অনুগ্রহ করে আপনার নিবন্ধিত ইমেইল অথবা ইউজার আইডি লিখুন।'
       );
       return;
     }
+
+    const isEmailLogin = raw.includes('@');
+    let loginEmail = '';
+
+    if (isEmailLogin) {
+      loginEmail = raw.toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail)) {
+        setError(
+          isEn
+            ? 'Please enter a valid email address.'
+            : 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন।'
+        );
+        return;
+      }
+      if (loginEmail === ADMIN_EMAIL.toLowerCase()) {
+        setError(
+          isEn
+            ? 'Please use the Admin Login tab to sign in with the admin email.'
+            : 'এডমিন ইমেইল দিয়ে লগইন করতে উপরের “এডমিন লগইন” ট্যাব ব্যবহার করুন।'
+        );
+        return;
+      }
+    } else {
+      const cleanId = normalizeStudentId(raw);
+      if (!cleanId || cleanId.length < 3) {
+        setError(
+          isEn
+            ? 'Please enter a valid User ID (at least 3 characters) or Email.'
+            : 'অনুগ্রহ করে সঠিক ইউজার আইডি (কমপক্ষে ৩ অক্ষর) অথবা ইমেইল লিখুন।'
+        );
+        return;
+      }
+      loginEmail = studentIdToEmail(cleanId);
+    }
+
     if (!studentPassword || studentPassword.length < 6) {
       setError(
         isEn
@@ -150,7 +175,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, studentIdToEmail(cleanId), studentPassword);
+      await signInWithEmailAndPassword(auth, loginEmail, studentPassword);
       onSuccess('student');
       onClose();
     } catch (err) {
@@ -258,22 +283,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-    setError('');
-    setInfoMsg('');
-    try {
-      await signInWithPopup(auth, googleProvider);
-      onSuccess(mode);
-      onClose();
-    } catch (err) {
-      console.error('Auth sign-in error:', err);
-      setError(getAuthErrorMessage(err, lang, mode === 'student'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 bg-[#011c0e]/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
@@ -310,8 +319,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <p className="text-[12.5px] text-[#f5cb4f] mt-0.5">
                 {mode === 'student'
                   ? isEn
-                    ? 'Student Panel · User ID & Password'
-                    : 'শিক্ষার্থী প্যানেল · ইউজার আইডি ও পাসওয়ার্ড'
+                    ? 'Student Panel · Email or User ID & Password'
+                    : 'শিক্ষার্থী প্যানেল · ইমেইল বা ইউজার আইডি ও পাসওয়ার্ড'
                   : isEn
                   ? 'Admin Console · Full Website Control'
                   : 'অ্যাডমিন প্যানেল · সম্পূর্ণ ওয়েবসাইট নিয়ন্ত্রণ'}
@@ -372,13 +381,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <form onSubmit={handleStudentLogin} className="space-y-4">
               <p className="text-[13px] text-slate-600 leading-relaxed bg-[#f4faf5] border border-emerald-900/10 rounded-xl px-3.5 py-2.5">
                 {isEn
-                  ? 'Enter the User ID and Password provided by the Academy Admin to view your progress, attendance, and live classes.'
-                  : 'একাডেমি এডমিন কর্তৃক প্রদত্ত আপনার ইউজার আইডি ও পাসওয়ার্ড দিয়ে লগইন করে প্রোগ্রেস, উপস্থিতি ও লাইভ ক্লাস দেখুন।'}
+                  ? 'Sign in with your admission Email or Admin-provided Student User ID and Password to view your progress, attendance, and live classes.'
+                  : 'ভর্তির সময় ব্যবহৃত ইমেইল অথবা একাডেমি এডমিন প্রদত্ত ইউজার আইডি ও পাসওয়ার্ড দিয়ে লগইন করে প্রোগ্রেস, উপস্থিতি ও লাইভ ক্লাস দেখুন।'}
               </p>
 
               <div>
                 <label className="block text-[13px] font-bold text-[#122119] mb-1.5">
-                  {isEn ? 'Student User ID' : 'শিক্ষার্থী ইউজার আইডি (User ID)'}
+                  {isEn ? 'Email or Student User ID' : 'ইমেইল অথবা ইউজার আইডি'}
                 </label>
                 <div className="relative">
                   <User className="w-4 h-4 text-[#036635] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -386,10 +395,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="text"
                     required
                     autoComplete="username"
-                    value={studentId}
-                    onChange={(e) => setStudentId(e.target.value)}
-                    placeholder={isEn ? 'e.g. ELQ-1001' : 'যেমন: ELQ-1001'}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:ring-2 focus:ring-[#036635]/15 focus:outline-none text-[14.5px] font-medium uppercase tracking-wide"
+                    value={studentIdentifier}
+                    onChange={(e) => setStudentIdentifier(e.target.value)}
+                    placeholder={isEn ? 'you@gmail.com or ELQBD-1001' : 'example@gmail.com অথবা ELQBD-1001'}
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:ring-2 focus:ring-[#036635]/15 focus:outline-none text-[14.5px] font-medium"
                   />
                 </div>
               </div>
@@ -438,6 +447,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   ? 'Sign In to Student Panel'
                   : 'শিক্ষার্থী প্যানেলে লগইন করুন'}
               </button>
+
+              {onGoToAdmission && (
+                <div className="mt-2 pt-3 border-t border-emerald-900/10 text-center space-y-1.5">
+                  <p className="text-[12.5px] text-slate-600">
+                    {isEn
+                      ? 'New student? Create your account together with your admission:'
+                      : 'নতুন শিক্ষার্থী? অনলাইন ভর্তি ফর্ম পূরণ করেই একসাথে অ্যাকাউন্ট তৈরি করুন:'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onGoToAdmission();
+                    }}
+                    className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#a80c24] hover:text-[#036635] transition-colors cursor-pointer"
+                  >
+                    <GraduationCap className="w-4 h-4" />
+                    <span>{isEn ? 'Go to Online Admission Form' : 'অনলাইন ভর্তি ফর্মে যান'}</span>
+                  </button>
+                </div>
+              )}
             </form>
           ) : (
             <form onSubmit={handleAdminSubmit} className="space-y-4">
@@ -547,46 +577,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               )}
             </div>
-          )}
-
-          {/* Divider + Google Sign-In (Student tab only) */}
-          {mode === 'student' && (
-            <>
-              <div className="mt-5 flex items-center gap-3">
-                <div className="h-px flex-1 bg-slate-200" />
-                <span className="text-[12px] font-semibold text-slate-400">
-                  {isEn ? 'OR' : 'অথবা'}
-                </span>
-                <div className="h-px flex-1 bg-slate-200" />
-              </div>
-
-              <button
-                type="button"
-                disabled={loading}
-                onClick={handleGoogleSignIn}
-                className="mt-4 w-full inline-flex items-center justify-center gap-3 px-5 py-2.5 rounded-full border border-emerald-900/20 bg-white hover:bg-[#f4f9f5] text-[#122119] font-bold text-[14px] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
-              >
-                <svg className="w-4.5 h-4.5 shrink-0" viewBox="0 0 24 24">
-                  <path
-                    fill="#4285F4"
-                    d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                  />
-                </svg>
-                {isEn ? 'Continue with Google' : 'Google দিয়ে লগইন করুন'}
-              </button>
-            </>
           )}
 
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[12px] text-slate-500">

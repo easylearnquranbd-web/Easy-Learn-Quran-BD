@@ -51,7 +51,7 @@ service cloud.firestore {
         && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
         && isValidEmail(data.email)
-        && isOptionalString(data, 'photoURL', 500)
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500 && (data.photoURL == '' || data.photoURL.matches('^https://.*'))))
         && data.role in ['student', 'teacher', 'admin']
         && isOptionalString(data, 'studentId', 40)
         && isOptionalString(data, 'courseId', 128)
@@ -85,7 +85,7 @@ service cloud.firestore {
         && isOptionalString(data, 'establishedEn', 60)
         && isOptionalString(data, 'helplinePhone', 40)
         && isOptionalString(data, 'whatsappNumber', 30)
-        && isOptionalString(data, 'officialEmail', 160)
+        && (!('officialEmail' in data) || (data.officialEmail is string && (data.officialEmail == '' || isValidEmail(data.officialEmail))))
         && (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 300 && (data.facebookUrl == '' || data.facebookUrl.matches('^https://.*'))))
         && (!('instagramUrl' in data) || (data.instagramUrl is string && data.instagramUrl.size() <= 300 && (data.instagramUrl == '' || data.instagramUrl.matches('^https://.*'))))
         && isOptionalString(data, 'supportHoursBn', 120)
@@ -209,7 +209,7 @@ service cloud.firestore {
         && data.timeBst is string && data.timeBst.size() >= 1 && data.timeBst.size() <= 20
         && data.durationMinutes is number && data.durationMinutes >= 15 && data.durationMinutes <= 240
         && data.batchName is string && data.batchName.size() >= 1 && data.batchName.size() <= 120
-        && data.meetingUrl is string && data.meetingUrl.size() <= 500
+        && data.meetingUrl is string && data.meetingUrl.size() <= 500 && (data.meetingUrl == '' || data.meetingUrl.matches('^https://.*'))
         && data.currentTopic is string && data.currentTopic.size() <= 300
         && data.surahRef is string && data.surahRef.size() <= 120
         && data.status in ['scheduled', 'live', 'completed']
@@ -306,6 +306,144 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isSafeMediaUrl(url) {
+      return url is string && url.size() >= 1 && url.size() <= 500
+        && (url.matches('^https://.*') || url.matches('^/[^/].*'));
+    }
+
+    function isValidFeatureItem(list, idx) {
+      return list.size() <= idx || (list[idx] is string && list[idx].size() <= 200);
+    }
+
+    function isValidFeatureList(list) {
+      return list is list && list.size() <= 12
+        && isValidFeatureItem(list, 0)
+        && isValidFeatureItem(list, 1)
+        && isValidFeatureItem(list, 2)
+        && isValidFeatureItem(list, 3)
+        && isValidFeatureItem(list, 4)
+        && isValidFeatureItem(list, 5)
+        && isValidFeatureItem(list, 6)
+        && isValidFeatureItem(list, 7)
+        && isValidFeatureItem(list, 8)
+        && isValidFeatureItem(list, 9)
+        && isValidFeatureItem(list, 10)
+        && isValidFeatureItem(list, 11);
+    }
+
+    function isValidFeePackage(data) {
+      return data.keys().hasAll(['titleBn', 'titleEn', 'classesPerWeekBn', 'classesPerWeekEn', 'durationBn', 'durationEn', 'hadiyaLabelBn', 'hadiyaLabelEn', 'featuresBn', 'featuresEn', 'recommended', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['titleBn', 'titleEn', 'subtitleBn', 'subtitleEn', 'classesPerWeekBn', 'classesPerWeekEn', 'durationBn', 'durationEn', 'hadiyaLabelBn', 'hadiyaLabelEn', 'featuresBn', 'featuresEn', 'recommended', 'order', 'createdAt', 'updatedAt'])
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 140
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140
+        && isOptionalString(data, 'subtitleBn', 240)
+        && isOptionalString(data, 'subtitleEn', 240)
+        && data.classesPerWeekBn is string && data.classesPerWeekBn.size() >= 1 && data.classesPerWeekBn.size() <= 80
+        && data.classesPerWeekEn is string && data.classesPerWeekEn.size() >= 1 && data.classesPerWeekEn.size() <= 80
+        && data.durationBn is string && data.durationBn.size() >= 1 && data.durationBn.size() <= 80
+        && data.durationEn is string && data.durationEn.size() >= 1 && data.durationEn.size() <= 80
+        && data.hadiyaLabelBn is string && data.hadiyaLabelBn.size() >= 1 && data.hadiyaLabelBn.size() <= 80
+        && data.hadiyaLabelEn is string && data.hadiyaLabelEn.size() >= 1 && data.hadiyaLabelEn.size() <= 80
+        && isValidFeatureList(data.featuresBn)
+        && isValidFeatureList(data.featuresEn)
+        && data.recommended is bool
+        && data.order is number && data.order >= 0 && data.order <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['titleBn', 'titleEn', 'category', 'excerptBn', 'excerptEn', 'bodyBn', 'bodyEn', 'dateLabel', 'featured', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['titleBn', 'titleEn', 'category', 'excerptBn', 'excerptEn', 'bodyBn', 'bodyEn', 'authorBn', 'authorEn', 'readTimeBn', 'readTimeEn', 'dateLabel', 'arabicVerse', 'featured', 'order', 'createdAt', 'updatedAt'])
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200
+        && data.category in ['article', 'tajweed', 'dua', 'masail']
+        && data.excerptBn is string && data.excerptBn.size() >= 1 && data.excerptBn.size() <= 400
+        && data.excerptEn is string && data.excerptEn.size() >= 1 && data.excerptEn.size() <= 400
+        && data.bodyBn is string && data.bodyBn.size() >= 1 && data.bodyBn.size() <= 8000
+        && data.bodyEn is string && data.bodyEn.size() >= 1 && data.bodyEn.size() <= 8000
+        && isOptionalString(data, 'authorBn', 120)
+        && isOptionalString(data, 'authorEn', 120)
+        && isOptionalString(data, 'readTimeBn', 40)
+        && isOptionalString(data, 'readTimeEn', 40)
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60
+        && isOptionalString(data, 'arabicVerse', 600)
+        && data.featured is bool
+        && data.order is number && data.order >= 0 && data.order <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['titleBn', 'titleEn', 'mediaType', 'imageUrl', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['titleBn', 'titleEn', 'captionBn', 'captionEn', 'mediaType', 'categoryBn', 'categoryEn', 'imageUrl', 'videoUrl', 'order', 'createdAt', 'updatedAt'])
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 160
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 160
+        && isOptionalString(data, 'captionBn', 400)
+        && isOptionalString(data, 'captionEn', 400)
+        && data.mediaType in ['photo', 'video']
+        && isOptionalString(data, 'categoryBn', 80)
+        && isOptionalString(data, 'categoryEn', 80)
+        && isSafeMediaUrl(data.imageUrl)
+        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500 && (data.videoUrl == '' || data.videoUrl.matches('^https://.*'))))
+        && data.order is number && data.order >= 0 && data.order <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPolicyDoc(data) {
+      return data.keys().hasAll(['slug', 'titleBn', 'titleEn', 'bodyBn', 'bodyEn', 'updatedLabel', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'titleBn', 'titleEn', 'summaryBn', 'summaryEn', 'bodyBn', 'bodyEn', 'updatedLabel', 'order', 'createdAt', 'updatedAt'])
+        && data.slug in ['payment-refund', 'privacy', 'terms', 'child-safety', 'cancellation']
+        && data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 160
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 160
+        && isOptionalString(data, 'summaryBn', 400)
+        && isOptionalString(data, 'summaryEn', 400)
+        && data.bodyBn is string && data.bodyBn.size() >= 1 && data.bodyBn.size() <= 12000
+        && data.bodyEn is string && data.bodyEn.size() >= 1 && data.bodyEn.size() <= 12000
+        && data.updatedLabel is string && data.updatedLabel.size() >= 1 && data.updatedLabel.size() <= 60
+        && data.order is number && data.order >= 0 && data.order <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrialBooking(data) {
+      return data.keys().hasAll(['name', 'email', 'phone', 'country', 'age', 'genderBatch', 'courseId', 'courseTitle', 'preferredTime', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'email', 'phone', 'country', 'age', 'genderBatch', 'courseId', 'courseTitle', 'preferredTime', 'notes', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.age is number && data.age >= 3 && data.age <= 100
+        && data.genderBatch in ['male', 'female', 'kids']
+        && isValidId(data.courseId)
+        && data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 160
+        && data.preferredTime is string && data.preferredTime.size() >= 1 && data.preferredTime.size() <= 80
+        && isOptionalString(data, 'notes', 600)
+        && data.status in ['pending', 'scheduled', 'completed', 'cancelled']
+        && isOptionalString(data, 'adminNote', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJoinApplication(data) {
+      return data.keys().hasAll(['fullName', 'email', 'phone', 'country', 'roleType', 'qualification', 'experience', 'preferredHours', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['fullName', 'email', 'phone', 'country', 'roleType', 'qualification', 'experience', 'preferredHours', 'message', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 40
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.roleType in ['male-teacher', 'female-teacher', 'volunteer', 'affiliate']
+        && data.qualification is string && data.qualification.size() >= 1 && data.qualification.size() <= 200
+        && data.experience is string && data.experience.size() >= 1 && data.experience.size() <= 160
+        && data.preferredHours is string && data.preferredHours.size() >= 1 && data.preferredHours.size() <= 120
+        && isOptionalString(data, 'message', 800)
+        && data.status in ['pending', 'reviewed', 'accepted', 'rejected']
+        && isOptionalString(data, 'adminNote', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Match Blocks
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
@@ -316,14 +454,24 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
-      // Admin can create provisioned Student profiles; verified users can create their own student profile
+      // Admin can create provisioned Student profiles; signed-in students can create their own student profile upon admission
       allow create: if isValidId(uid)
         && isValidUserProfile(incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
           (isAdmin() && incoming().uid == uid && incoming().role in ['student', 'teacher']) ||
-          (isVerifiedUser() && request.auth.uid == uid && incoming().uid == request.auth.uid && (incoming().role == 'student' || isAdmin()))
+          (
+            isSignedIn()
+            && request.auth.uid == uid
+            && incoming().uid == request.auth.uid
+            && incoming().role == 'student'
+            && incoming().email == request.auth.token.email
+            && !('studentId' in incoming())
+            && !('batchName' in incoming())
+            && (!('accountStatus' in incoming()) || incoming().accountStatus == 'active')
+          ) ||
+          (isVerifiedUser() && request.auth.uid == uid && incoming().uid == request.auth.uid && isAdmin())
         );
       allow update: if isSignedIn()
         && isValidId(uid)
@@ -488,6 +636,7 @@ service cloud.firestore {
         && isValidAdmission(incoming())
         && incoming().applicantUid == request.auth.uid
         && incoming().status == 'pending'
+        && !('adminNote' in incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(admissionId)
@@ -552,6 +701,109 @@ service cloud.firestore {
         && isValidMeta(incoming())
         && incoming().updatedAt == request.time;
       allow delete: if false;
+    }
+
+    match /packages/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(packageId)
+        && isValidFeePackage(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(packageId)
+        && isValidFeePackage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(packageId);
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(itemId)
+        && isValidGalleryItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(itemId);
+    }
+
+    match /policies/{policyId} {
+      allow get: if isValidId(policyId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(policyId)
+        && isValidPolicyDoc(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(policyId)
+        && isValidPolicyDoc(incoming())
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(policyId);
+    }
+
+    // Login-free Free Trial Booking submissions — strictly PII-protected (Admin read/list/update/delete only)
+    match /trialBookings/{bookingId} {
+      allow get: if isAdmin() && isValidId(bookingId);
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId)
+        && isValidTrialBooking(incoming())
+        && incoming().status == 'pending'
+        && !('adminNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(bookingId)
+        && isValidTrialBooking(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'preferredTime', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    // Login-free Teacher/Volunteer/Affiliate applications — strictly PII-protected (Admin read/list/update/delete only)
+    match /joinApplications/{applicationId} {
+      allow get: if isAdmin() && isValidId(applicationId);
+      allow list: if isAdmin();
+      allow create: if isValidId(applicationId)
+        && isValidJoinApplication(incoming())
+        && incoming().status == 'pending'
+        && !('adminNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(applicationId)
+        && isValidJoinApplication(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(applicationId);
     }
   }
 }

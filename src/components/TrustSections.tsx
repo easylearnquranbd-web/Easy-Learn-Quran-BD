@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import {
+  ArrowRight,
   Award,
+  CalendarCheck,
   ChevronDown,
   Globe,
   GraduationCap,
   Quote,
   ShieldCheck,
+  Star,
   UserCheck,
   Video,
 } from 'lucide-react';
@@ -129,11 +132,16 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
 
   const testimonialsSource =
     testimonialsProp && testimonialsProp.length > 0 ? testimonialsProp : STARTER_TESTIMONIALS;
-  const testimonials = testimonialsSource.map((item) => ({
-    quote: isEn ? item.quoteEn : item.quoteBn,
-    author: isEn ? item.authorEn : item.authorBn,
-    role: isEn ? item.roleEn : item.roleBn,
-  }));
+  const testimonials = testimonialsSource.map((item, idx) => {
+    const author = isEn ? item.authorEn : item.authorBn;
+    return {
+      id: item.id || `testimonial-${idx}`,
+      quote: isEn ? item.quoteEn : item.quoteBn,
+      author,
+      initials: deriveFounderInitials(author, isEn),
+      role: isEn ? item.roleEn : item.roleBn,
+    };
+  });
 
   const faqsSource = faqsProp && faqsProp.length > 0 ? faqsProp : STARTER_FAQS;
   const faqs = faqsSource.map((item) => ({
@@ -144,7 +152,7 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
   return (
     <>
       {/* How It Works — 4-Step Learning Process */}
-      <section className="w-full relative overflow-hidden bg-gradient-to-b from-[#fbfaf2] via-[#f4f8f3] to-[#fbfaf2] py-12 sm:py-16 lg:py-20 border-b border-emerald-900/10">
+      <section id="how-it-works" className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-sage py-12 sm:py-16 lg:py-20 border-b border-emerald-900/10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 islamic-lattice-light opacity-90"
@@ -170,7 +178,7 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
             {steps.map((step, idx) => {
               const Icon = step.icon;
               return (
-                <Reveal key={step.numEn} delay={idx * 75}>
+                <Reveal key={step.numEn} delay={idx * 75} variant="scale">
                   <div className="card-islamic-hover group h-full bg-white/95 rounded-2xl border-t-[4px] border-t-[#ebb834] border-x border-b border-emerald-900/10 p-6 flex flex-col justify-between relative shadow-xs">
                     <div>
                       <div className="flex items-center justify-between mb-5">
@@ -197,7 +205,7 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
       </section>
 
       {/* Experienced Teachers Panel */}
-      <section className="w-full bg-gradient-to-b from-white via-[#fafcf9] to-white py-12 sm:py-16 lg:py-20">
+      <section id="teachers" className="scroll-mt-14 w-full bg-gradient-to-b from-white via-[#fafcf9] to-white py-12 sm:py-16 lg:py-20">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <Reveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
@@ -225,8 +233,8 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
           </Reveal>
 
           {founderName && (
-            <Reveal className="mb-7 sm:mb-9">
-              <article className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#013118] via-[#024a25] to-[#012d16] text-white border border-[#ebb834]/45 shadow-md hover:border-[#f5cb4f]/75 transition-colors duration-200">
+            <Reveal className="mb-7 sm:mb-9" variant="scale">
+              <article className="relative overflow-hidden rounded-2xl islamic-emerald-royal text-white border border-[#e5b83b]/45 shadow-lg hover:border-[#f5cb4f]/75 transition-colors duration-300">
                 <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
                 <div
                   aria-hidden="true"
@@ -315,7 +323,7 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
       </section>
 
       {/* Testimonials (অভিভাবক ও শিক্ষার্থীদের মতামত) */}
-      <section className="w-full relative overflow-hidden bg-gradient-to-br from-[#013118] via-[#024925] to-[#012e17] text-white">
+      <section id="testimonials" className="scroll-mt-14 w-full relative overflow-hidden islamic-emerald-royal text-white">
         <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
         <div
           aria-hidden="true"
@@ -323,16 +331,20 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
         />
         <div
           aria-hidden="true"
-          className="animate-float-gentle pointer-events-none absolute -right-24 top-10 w-80 h-80 rounded-full bg-[#ebb834]/12 blur-3xl"
+          className="islamic-ambient-glow pointer-events-none absolute -right-24 -top-20 w-72 h-72 rounded-full"
         />
-        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+        <div
+          aria-hidden="true"
+          className="islamic-ambient-glow pointer-events-none absolute -left-24 -bottom-24 w-64 h-64 rounded-full opacity-70"
+        />
+        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 py-11 sm:py-14 lg:py-16">
           <Reveal>
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-9">
               <div>
                 <p className="text-[13px] sm:text-[13.5px] font-bold text-[#f2be35] mb-1.5">
                   {isEn ? 'Student & Parent Voices' : isAr ? 'آراء الطلاب وأولياء الأمور' : 'শিক্ষার্থী ও অভিভাবকদের মতামত'}
                 </p>
-                <h2 className="text-[24px] sm:text-[32px] lg:text-[34px] font-bold leading-tight">
+                <h2 className="text-[24px] sm:text-[30px] lg:text-[34px] font-bold leading-tight">
                   {isEn
                     ? 'Trusted by families in Bangladesh and abroad'
                     : isAr
@@ -340,41 +352,108 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
                     : 'দেশ ও প্রবাসের অসংখ্য পরিবারের আস্থার ঠিকানা'}
                 </h2>
               </div>
-              <div className="inline-flex items-center gap-2 text-[13.5px] sm:text-[14px] text-[#f5df98] font-medium">
+              <div className="inline-flex items-center gap-2 text-[13px] sm:text-[14px] text-[#f5df98] font-medium shrink-0">
                 <Globe className="w-4 h-4 text-[#ebb834] shrink-0" />
                 <span>
                   {isEn
                     ? 'Europe · UK · Middle East · Bangladesh'
+                    : isAr
+                    ? 'أوروبا · بريطانيا · الشرق الأوسط · بنغلاديش'
                     : 'ইউরোপ · যুক্তরাজ্য · মধ্যপ্রাচ্য · বাংলাদেশ'}
                 </span>
               </div>
             </div>
           </Reveal>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {testimonials.map((t, idx) => (
-              <Reveal key={t.author} delay={idx * 90}>
-                <blockquote className="card-islamic-hover h-full bg-[#03542b]/75 backdrop-blur-[2px] border border-[#ebb834]/25 border-t-[3px] border-t-[#ebb834] rounded-2xl p-6 sm:p-7 flex flex-col justify-between shadow-md">
-                  <div>
-                    <Quote className="w-7 h-7 text-[#f5c842] mb-4 opacity-90" />
-                    <p className="text-[15px] text-white/95 leading-[1.75]">
-                      “{t.quote}”
-                    </p>
-                  </div>
-                  <footer className="mt-6 pt-4 border-t border-white/15">
-                    <p className="font-bold text-[#f2be35] text-[15px]">{t.author}</p>
-                    <p className="text-[13px] text-white/75 mt-0.5">{t.role}</p>
-                  </footer>
-                </blockquote>
-              </Reveal>
-            ))}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {testimonials.map((t, idx) => {
+              const spanOddOnTablet =
+                testimonials.length % 2 === 1 && idx === testimonials.length - 1
+                  ? 'sm:col-span-2 lg:col-span-1'
+                  : '';
+              return (
+                <Reveal key={t.id} delay={idx * 80} className={spanOddOnTablet}>
+                  <blockquote className="card-islamic-hover h-full bg-[#03542b]/75 backdrop-blur-[2px] border border-[#ebb834]/25 border-t-[3px] border-t-[#ebb834] rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-md">
+                    <div>
+                      <div className="flex items-center justify-between gap-3 mb-3.5">
+                        <Quote className="w-6 h-6 text-[#f5c842] opacity-90 shrink-0" aria-hidden="true" />
+                        <div
+                          className="inline-flex items-center gap-0.5 text-[#f5c842]"
+                          aria-label={isEn ? '5 out of 5 stars' : '৫ এর মধ্যে ৫ স্টার'}
+                        >
+                          {[0, 1, 2, 3, 4].map((starIdx) => (
+                            <Star key={starIdx} className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-[14.5px] sm:text-[15px] text-white/95 leading-[1.72]">
+                        “{t.quote}”
+                      </p>
+                    </div>
+                    <footer className="mt-5 pt-4 border-t border-white/15 flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="w-10 h-10 rounded-full bg-gradient-to-br from-[#024824] to-[#012814] border border-[#ebb834]/60 text-[#f5cb4d] font-bold text-[15px] flex items-center justify-center shrink-0 shadow-xs"
+                      >
+                        {t.initials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#f2be35] text-[14.5px] leading-snug truncate">
+                          {t.author}
+                        </p>
+                        <p className="text-[12.5px] text-white/80 mt-0.5 leading-snug">
+                          {t.role}
+                        </p>
+                      </div>
+                    </footer>
+                  </blockquote>
+                </Reveal>
+              );
+            })}
           </div>
+
+          <Reveal delay={160}>
+            <div className="mt-7 sm:mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <p className="text-[13.5px] sm:text-[14px] text-white/85 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#f5c842] shrink-0" aria-hidden="true" />
+                <span>
+                  {isEn
+                    ? 'Private 1-to-1 live classes for children, brothers & sisters with regular parent updates.'
+                    : isAr
+                    ? 'دروس فردية مباشرة للأطفال والإخوة والأخوات مع متابعة مستمرة لأولياء الأمور.'
+                    : 'শিশু, ভাই ও বোনদের জন্য সম্পূর্ণ পৃথক ১-টু-১ লাইভ ক্লাস ও নিয়মিত অভিভাবক মূল্যায়ন।'}
+                </span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('free-trial')}
+                  className="btn-gold-shimmer inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2 rounded-full bg-gradient-to-r from-[#ebb834] to-[#f4c94b] text-[#102319] font-bold text-[13px] sm:text-[13.5px] cursor-pointer whitespace-nowrap"
+                >
+                  <CalendarCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    {isEn ? 'Free Trial Class' : isAr ? 'حصة تجريبية مجانية' : 'ফ্রি ট্রায়াল ক্লাস'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admission')}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold text-[13px] sm:text-[13.5px] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>
+                    {isEn ? 'Apply Now' : isAr ? 'سجل الآن' : 'ভর্তি আবেদন'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              </div>
+            </div>
+          </Reveal>
         </div>
         <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
       </section>
 
       {/* FAQ Section (সাধারণ জিজ্ঞাসা) */}
-      <section className="w-full relative overflow-hidden bg-gradient-to-b from-[#fbfaf2] via-[#f4f8f3] to-[#fbfaf2] py-12 sm:py-16 lg:py-20 border-t border-emerald-900/10">
+      <section id="faq" className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-pearl py-12 sm:py-16 lg:py-20 border-t border-emerald-900/10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 islamic-lattice-light opacity-85"

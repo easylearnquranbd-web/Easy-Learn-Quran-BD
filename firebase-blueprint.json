@@ -296,6 +296,137 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["seeded", "updatedAt"]
+    },
+    "FeePackage": {
+      "title": "Course Fee Package",
+      "description": "Public academy fee package card with negotiable hadiya and benefits managed by admins.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subtitleBn": { "type": "string", "maxLength": 240 },
+        "subtitleEn": { "type": "string", "maxLength": 240 },
+        "classesPerWeekBn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "classesPerWeekEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "durationBn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "durationEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "hadiyaLabelBn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "hadiyaLabelEn": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "featuresBn": { "type": "array" },
+        "featuresEn": { "type": "array" },
+        "recommended": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "classesPerWeekBn", "classesPerWeekEn", "durationBn", "durationEn", "hadiyaLabelBn", "hadiyaLabelEn", "featuresBn", "featuresEn", "recommended", "order", "createdAt", "updatedAt"]
+    },
+    "Article": {
+      "title": "Blog & Islamic Resource Article",
+      "description": "Public educational article, Tajweed guide, or Dua resource managed by admins.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["article", "tajweed", "dua", "masail"] },
+        "excerptBn": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "excerptEn": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "bodyBn": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "bodyEn": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "authorBn": { "type": "string", "maxLength": 120 },
+        "authorEn": { "type": "string", "maxLength": 120 },
+        "readTimeBn": { "type": "string", "maxLength": 40 },
+        "readTimeEn": { "type": "string", "maxLength": 40 },
+        "dateLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "arabicVerse": { "type": "string", "maxLength": 600 },
+        "featured": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "category", "excerptBn", "excerptEn", "bodyBn", "bodyEn", "dateLabel", "featured", "order", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "Photo & Video Gallery Item",
+      "description": "Public gallery item showcasing academy visuals and educational videos.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "captionBn": { "type": "string", "maxLength": 400 },
+        "captionEn": { "type": "string", "maxLength": 400 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "categoryBn": { "type": "string", "maxLength": 80 },
+        "categoryEn": { "type": "string", "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "mediaType", "imageUrl", "order", "createdAt", "updatedAt"]
+    },
+    "PolicyDoc": {
+      "title": "Official Academy Policy Document",
+      "description": "Legal and safety policy documents shown in footer reader modals and editable by admins.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "enum": ["payment-refund", "privacy", "terms", "child-safety", "cancellation"] },
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "summaryBn": { "type": "string", "maxLength": 400 },
+        "summaryEn": { "type": "string", "maxLength": 400 },
+        "bodyBn": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "bodyEn": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "updatedLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "titleBn", "titleEn", "bodyBn", "bodyEn", "updatedLabel", "order", "createdAt", "updatedAt"]
+    },
+    "TrialBooking": {
+      "title": "Free Trial Class Booking",
+      "description": "Publicly submitted trial class booking containing contact PII restricted strictly to admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "age": { "type": "number" },
+        "genderBatch": { "type": "string", "enum": ["male", "female", "kids"] },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "preferredTime": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["pending", "scheduled", "completed", "cancelled"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "phone", "country", "age", "genderBatch", "courseId", "courseTitle", "preferredTime", "status", "createdAt", "updatedAt"]
+    },
+    "JoinApplication": {
+      "title": "Teacher & Volunteer Join Application",
+      "description": "Publicly submitted application to join the academy team, readable only by admins.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "roleType": { "type": "string", "enum": ["male-teacher", "female-teacher", "volunteer", "affiliate"] },
+        "qualification": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "experience": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "preferredHours": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["pending", "reviewed", "accepted", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "phone", "country", "roleType", "qualification", "experience", "preferredHours", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -354,6 +485,30 @@
     "/meta/{docId}": {
       "schema": { "$ref": "#/entities/MetaState" },
       "description": "One-time initialization sentinel."
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/FeePackage" },
+      "description": "Public course fee packages with negotiable hadiya managed by admins."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Public blog articles, Tajweed guides, duas, and Islamic educational resources."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Public photo and video gallery showcase items managed by admins."
+    },
+    "/policies/{policyId}": {
+      "schema": { "$ref": "#/entities/PolicyDoc" },
+      "description": "Official academy policy documents (payment/refund, privacy, terms, child safety, cancellation)."
+    },
+    "/trialBookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/TrialBooking" },
+      "description": "Login-free trial class booking requests readable and managed exclusively by admins."
+    },
+    "/joinApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/JoinApplication" },
+      "description": "Login-free teacher/volunteer/affiliate applications readable and managed exclusively by admins."
     }
   }
 }

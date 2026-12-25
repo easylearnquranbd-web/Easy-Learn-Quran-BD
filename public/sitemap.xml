@@ -1,9 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
   <url>
     <loc>https://easylearnquranbd.com/</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://easylearnquranbd.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://easylearnquranbd.com/" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://easylearnquranbd.com/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://easylearnquranbd.com/" />
+    <image:image>
+      <image:loc>https://easylearnquranbd.com/assets/og-banner.jpg</image:loc>
+      <image:title>Easy Learn Quran Bangladesh — Live 1-to-1 Online Quran Classes</image:title>
+      <image:caption>সহজ কুরআন শিক্ষা বাংলাদেশ — ঘরে বসেই সহিহ তাজবীদসহ কুরআন শিখুন</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://easylearnquranbd.com/assets/aistudio/logo_5b941c92.png</image:loc>
+      <image:title>সহজ কুরআন শিক্ষা বাংলাদেশ অফিসিয়াল লোগো</image:title>
+    </image:image>
   </url>
 </urlset>

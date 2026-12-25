@@ -80,7 +80,10 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
         >
           <img
             src={slide.image}
-            alt={slide.title1 + slide.title2}
+            alt={`${slide.title1}${slide.title2}`.trim()}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={idx === 0 ? 'high' : 'low'}
             referrerPolicy="no-referrer"
             className={`w-full h-full object-cover object-center md:object-right ${
               idx === activeIndex ? 'animate-hero-zoom' : ''
@@ -129,11 +132,18 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
             <span>{currentSlide.badge}</span>
           </div>
 
-          {/* Hero Display Headline */}
-          <h2 className="animate-fade-up-d1 text-[30px] sm:text-[42px] md:text-[46px] lg:text-[54px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance] drop-shadow-[0_2px_10px_rgba(0,0,0,0.28)]">
-            <span>{currentSlide.title1}</span>
-            <span className="text-[#f5c842]">{currentSlide.title2}</span>
-          </h2>
+          {/* Hero Display Headline (true single H1 on Slide 0 for search engines & accessibility) */}
+          {activeIndex === 0 ? (
+            <h1 className="animate-fade-up-d1 text-[30px] sm:text-[42px] md:text-[46px] lg:text-[54px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance] drop-shadow-[0_2px_10px_rgba(0,0,0,0.28)]">
+              <span>{currentSlide.title1}</span>
+              <span className="text-[#f5c842]">{currentSlide.title2}</span>
+            </h1>
+          ) : (
+            <h2 className="animate-fade-up-d1 text-[30px] sm:text-[42px] md:text-[46px] lg:text-[54px] font-bold leading-[1.15] tracking-tight text-white [text-wrap:balance] drop-shadow-[0_2px_10px_rgba(0,0,0,0.28)]">
+              <span>{currentSlide.title1}</span>
+              <span className="text-[#f5c842]">{currentSlide.title2}</span>
+            </h2>
+          )}
 
           {/* Subtitle */}
           <p className="animate-fade-up-d2 mt-3.5 sm:mt-4 text-[15px] sm:text-[17px] lg:text-[18px] text-[#e7f0ea] leading-[1.65] max-w-[540px]">

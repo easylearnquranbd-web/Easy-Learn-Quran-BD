@@ -140,8 +140,8 @@ export const LiveClassroomModal: React.FC<LiveClassroomModalProps> = ({
   };
 
   const safeMeetingUrl =
-    liveClass.meetingUrl && /^https?:\/\//.test(liveClass.meetingUrl)
-      ? liveClass.meetingUrl
+    liveClass.meetingUrl && /^https:\/\//i.test(liveClass.meetingUrl.trim())
+      ? liveClass.meetingUrl.trim()
       : 'https://meet.google.com';
 
   return (
@@ -169,7 +169,7 @@ export const LiveClassroomModal: React.FC<LiveClassroomModalProps> = ({
               </span>
               <span aria-hidden="true">·</span>
               <span>
-                {DAY_LABELS[liveClass.dayOfWeek][lang]} {liveClass.timeBst} BST
+                {DAY_LABELS[liveClass.dayOfWeek]?.[lang] || liveClass.dayOfWeek} {liveClass.timeBst} BST
               </span>
             </div>
             <h3 className="text-[17px] sm:text-[19px] font-bold truncate">

@@ -23,7 +23,19 @@ export const TRANSLATIONS: Record<
       home: string;
       about: string;
       courses: string;
+      packages: string;
+      trial: string;
+      more: string;
       routine: string;
+      howItWorks: string;
+      methodology: string;
+      teachers: string;
+      progress: string;
+      resources: string;
+      gallery: string;
+      testimonials: string;
+      faq: string;
+      joinUs: string;
       notices: string;
       admission: string;
       contact: string;
@@ -130,11 +142,23 @@ export const TRANSLATIONS: Record<
     urgentLabel: 'জরুরি ঘোষণা',
     nav: {
       home: 'হোম',
-      about: 'পরিচিতি',
-      courses: 'কোর্সমূহ',
-      routine: 'রুটিন',
+      about: 'আমাদের সম্পর্কে',
+      courses: 'কোর্সসমূহ',
+      packages: 'ফি ও প্যাকেজ',
+      trial: 'ফ্রি ট্রায়াল',
+      more: 'আরও',
+      routine: 'ক্লাস রুটিন',
+      howItWorks: 'যেভাবে ক্লাস হয়',
+      methodology: 'শিক্ষাদান পদ্ধতি',
+      teachers: 'শিক্ষকবৃন্দ',
+      progress: 'শিক্ষার্থীদের অগ্রগতি',
+      resources: 'ব্লগ ও শিক্ষাসামগ্রী',
+      gallery: 'ছবি ও ভিডিও গ্যালারি',
+      testimonials: 'মতামতসমূহ',
+      faq: 'সচরাচর জিজ্ঞাসা',
+      joinUs: 'আমাদের সঙ্গে যুক্ত হোন',
       notices: 'নোটিশ বোর্ড',
-      admission: 'অনলাইন ভর্তি',
+      admission: 'ভর্তি',
       contact: 'যোগাযোগ',
     },
     hero: {
@@ -228,7 +252,7 @@ export const TRANSLATIONS: Record<
       title: 'নতুন ব্যাচে ভর্তির জন্য আবেদন করুন',
       subtitle: 'ফর্মটি পূরণ করে জমা দিলে আমাদের একাডেমি টিম শীঘ্রই আপনার সাথে যোগাযোগ করবে এবং আপনার ড্যাশবোর্ডে স্ট্যাটাস দেখতে পারবেন।',
       submitBtn: 'আবেদন জমা দিন',
-      signInPrompt: 'আবেদন জমা দেওয়া ও স্ট্যাটাস ট্র্যাক করতে অনুগ্রহ করে Google দিয়ে লগইন করুন।',
+      signInPrompt: 'আবেদন জমা দেওয়ার সময় আপনার ইমেইল ও পাসওয়ার্ড দিয়ে সরাসরি শিক্ষার্থী অ্যাকাউন্ট তৈরি হবে।',
       successTitle: 'আলহামদুলিল্লাহ! আপনার ভর্তি আবেদন গৃহীত হয়েছে।',
       successBody: 'আপনার ড্যাশবোর্ডের "ভর্তি আবেদনসমূহ" ট্যাবে যেকোনো সময় আবেদনের অগ্রগতি দেখতে পারবেন।',
     },
@@ -274,9 +298,21 @@ export const TRANSLATIONS: Record<
     urgentLabel: 'Urgent Notice',
     nav: {
       home: 'Home',
-      about: 'About',
+      about: 'About Us',
       courses: 'Courses',
-      routine: 'Routine',
+      packages: 'Fees & Plans',
+      trial: 'Free Trial',
+      more: 'More',
+      routine: 'Class Routine',
+      howItWorks: 'How It Works',
+      methodology: 'Methodology',
+      teachers: 'Teachers',
+      progress: 'Student Progress',
+      resources: 'Blog & Resources',
+      gallery: 'Gallery',
+      testimonials: 'Testimonials',
+      faq: 'FAQ',
+      joinUs: 'Join Us',
       notices: 'Notices',
       admission: 'Admission',
       contact: 'Contact',
@@ -372,7 +408,7 @@ export const TRANSLATIONS: Record<
       title: 'Apply for the upcoming batch',
       subtitle: 'Submit your enrollment details and track approval status directly from your student dashboard.',
       submitBtn: 'Submit Application',
-      signInPrompt: 'Please sign in with Google to submit your application and track its status.',
+      signInPrompt: 'Your student account will be created automatically using your email and password when you submit.',
       successTitle: 'Alhamdulillah! Your application has been submitted.',
       successBody: 'Track updates anytime from the Admissions tab inside your dashboard.',
     },
@@ -420,7 +456,19 @@ export const TRANSLATIONS: Record<
       home: 'الرئيسية',
       about: 'من نحن',
       courses: 'الدورات',
+      packages: 'الخطط والرسوم',
+      trial: 'حصة تجريبية',
+      more: 'المزيد',
       routine: 'الجدول',
+      howItWorks: 'كيف نعمل',
+      methodology: 'منهجية التعليم',
+      teachers: 'المعلمون',
+      progress: 'تقدم الطلاب',
+      resources: 'المدونة والمصادر',
+      gallery: 'معرض الصور',
+      testimonials: 'آراء أولياء الأمور',
+      faq: 'الأسئلة الشائعة',
+      joinUs: 'انضم إلينا',
       notices: 'الإعلانات',
       admission: 'التسجيل',
       contact: 'اتصل بنا',
@@ -516,7 +564,7 @@ export const TRANSLATIONS: Record<
       title: 'تقدم بطلب الانضمام إلى الدفعة الجديدة',
       subtitle: 'أرسل بياناتك وتابع حالة القبول مباشرة من لوحة التحكم الخاصة بك.',
       submitBtn: 'إرسال الطلب',
-      signInPrompt: 'يرجى تسجيل الدخول باستخدام Google لتقديم الطلب ومتابعة حالته.',
+      signInPrompt: 'سيتم إنشاء حساب الطالب تلقائياً باستخدام بريدك الإلكتروني وكلمة المرور عند إرسال الطلب.',
       successTitle: 'الحمد لله! تم استلام طلب التسجيل بنجاح.',
       successBody: 'يمكنك متابعة حالة الطلب في أي وقت من لوحة التحكم.',
     },

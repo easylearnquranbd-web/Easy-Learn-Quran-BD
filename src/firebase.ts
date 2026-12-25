@@ -2,7 +2,6 @@ import { initializeApp, getApps } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
   getAuth,
-  GoogleAuthProvider,
   signOut as fbSignOut,
   updateProfile,
 } from 'firebase/auth';
@@ -12,8 +11,6 @@ import firebaseConfig from '../firebase-applet-config.json';
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const ADMIN_EMAIL = 'easylearnquranbd@gmail.com';
 export const STUDENT_EMAIL_DOMAIN = 'students.easylearnquranbd.app';
@@ -39,35 +36,24 @@ export function extractStudentIdFromEmail(email?: string | null): string {
   return email.split('@')[0].toUpperCase();
 }
 
-/** Generates a clean, unique-friendly Student User ID (e.g. ELQ-4829) using Web Crypto. */
-export function generateStudentId(): string {
-  const arr = new Uint32Array(1);
-  crypto.getRandomValues(arr);
-  const digits = 1000 + (arr[0] % 9000);
-  return `ELQ-${digits}`;
-}
-
-/** Generates a strong, readable temporary password using Web Crypto (never stored in Firestore). */
-export function generateTemporaryPassword(length = 10): string {
-  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const lower = 'abcdefghjkmnpqrstuvwxyz';
-  const digits = '23456789';
-  const symbols = '@#$%';
-  const all = upper + lower + digits + symbols;
-  const bytes = new Uint32Array(Math.max(8, length));
-  crypto.getRandomValues(bytes);
-
-  // Guarantee at least one character from each class for strong passwords
-  const chars = [
-    upper[bytes[0] % upper.length],
-    lower[bytes[1] % lower.length],
-    digits[bytes[2] % digits.length],
-    symbols[bytes[3] % symbols.length],
-  ];
-  for (let i = 4; i < bytes.length; i++) {
-    chars.push(all[bytes[i] % all.length]);
+/**
+ * Generates the next sequential Student Serial / User ID starting with "ELQBD-"
+ * (e.g. ELQBD-1001, ELQBD-1002, ...), based on existing assigned student IDs.
+ */
+export function generateStudentId(existingIds: string[] = []): string {
+  const prefix = 'ELQBD-';
+  let maxSerial = 1000;
+  for (const raw of existingIds) {
+    if (!raw) continue;
+    const match = raw.trim().toUpperCase().match(/^ELQBD-(\d+)$/);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (!Number.isNaN(num) && num > maxSerial) {
+        maxSerial = num;
+      }
+    }
   }
-  return chars.join('');
+  return `${prefix}${maxSerial + 1}`;
 }
 
 export function buildWhatsAppCredentialUrl(phone: string, message: string): string {

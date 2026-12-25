@@ -236,3 +236,110 @@ export interface Inquiry {
   message: string;
   status: 'open' | 'resolved';
 }
+
+export type ArticleCategory = 'article' | 'tajweed' | 'dua' | 'masail';
+export type GalleryMediaType = 'photo' | 'video';
+export type PolicySlug = 'payment-refund' | 'privacy' | 'terms' | 'child-safety' | 'cancellation';
+export type TrialStatus = 'pending' | 'scheduled' | 'completed' | 'cancelled';
+export type JoinRole = 'male-teacher' | 'female-teacher' | 'volunteer' | 'affiliate';
+export type JoinStatus = 'pending' | 'reviewed' | 'accepted' | 'rejected';
+
+export interface FeePackage {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  subtitleBn: string;
+  subtitleEn: string;
+  classesPerWeekBn: string;
+  classesPerWeekEn: string;
+  durationBn: string;
+  durationEn: string;
+  hadiyaLabelBn: string;
+  hadiyaLabelEn: string;
+  featuresBn: string[];
+  featuresEn: string[];
+  recommended: boolean;
+  order: number;
+  isStarter?: boolean;
+}
+
+export interface Article {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  category: ArticleCategory;
+  excerptBn: string;
+  excerptEn: string;
+  bodyBn: string;
+  bodyEn: string;
+  authorBn: string;
+  authorEn: string;
+  readTimeBn: string;
+  readTimeEn: string;
+  dateLabel: string;
+  arabicVerse?: string;
+  featured: boolean;
+  order: number;
+  isStarter?: boolean;
+}
+
+export interface GalleryItem {
+  id: string;
+  titleBn: string;
+  titleEn: string;
+  captionBn: string;
+  captionEn: string;
+  mediaType: GalleryMediaType;
+  categoryBn: string;
+  categoryEn: string;
+  imageUrl: string;
+  videoUrl?: string;
+  order: number;
+  isStarter?: boolean;
+}
+
+export interface PolicyDoc {
+  id: string;
+  slug: PolicySlug;
+  titleBn: string;
+  titleEn: string;
+  summaryBn: string;
+  summaryEn: string;
+  bodyBn: string;
+  bodyEn: string;
+  updatedLabel: string;
+  order: number;
+  isStarter?: boolean;
+}
+
+export interface TrialBooking {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  country: string;
+  age: number;
+  genderBatch: 'male' | 'female' | 'kids';
+  courseId: string;
+  courseTitle: string;
+  preferredTime: string;
+  notes?: string;
+  status: TrialStatus;
+  adminNote?: string;
+}
+
+export interface JoinApplication {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  country: string;
+  roleType: JoinRole;
+  qualification: string;
+  experience: string;
+  preferredHours: string;
+  message?: string;
+  status: JoinStatus;
+  adminNote?: string;
+}
+

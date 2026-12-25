@@ -11,7 +11,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { AlertTriangle, Award, BookOpen, Globe, Radio, X } from 'lucide-react';
+import { AlertTriangle, ArrowUp, Award, BookOpen, Globe, Radio, X } from 'lucide-react';
 import {
   ADMIN_EMAIL,
   auth,
@@ -22,19 +22,28 @@ import {
 import { TRANSLATIONS } from './i18n';
 import {
   DEFAULT_SITE_SETTINGS,
+  STARTER_ARTICLES,
   STARTER_COURSES,
   STARTER_FAQS,
+  STARTER_GALLERY,
   STARTER_LIVE_CLASSES,
   STARTER_NOTICES,
+  STARTER_PACKAGES,
+  STARTER_POLICIES,
   STARTER_TEACHERS,
   STARTER_TESTIMONIALS,
 } from './data/starterContent';
 import type {
+  Article,
   Course,
   FaqItem,
+  FeePackage,
+  GalleryItem,
   Language,
   LiveClass,
   Notice,
+  PolicyDoc,
+  PolicySlug,
   SiteSettings,
   Teacher,
   Testimonial,
@@ -45,6 +54,11 @@ import { Header } from './components/Header';
 import { HeroSlider } from './components/HeroSlider';
 import { HomeShowcase } from './components/HomeShowcase';
 import { AcademySections } from './components/AcademySections';
+import {
+  ArticleReaderModal,
+  GalleryLightboxModal,
+  PolicyReaderModal,
+} from './components/AcademyExtras';
 import { LiveClassroomModal } from './components/LiveClassroomModal';
 import { AuthModal } from './components/AuthModal';
 import { PortalModal } from './components/PortalModal';
@@ -65,22 +79,59 @@ function AppContent() {
   const [teachers, setTeachers] = useState<Teacher[]>(STARTER_TEACHERS);
   const [testimonials, setTestimonials] = useState<Testimonial[]>(STARTER_TESTIMONIALS);
   const [faqs, setFaqs] = useState<FaqItem[]>(STARTER_FAQS);
+  const [packages, setPackages] = useState<FeePackage[]>(STARTER_PACKAGES);
+  const [articles, setArticles] = useState<Article[]>(STARTER_ARTICLES);
+  const [gallery, setGallery] = useState<GalleryItem[]>(STARTER_GALLERY);
+  const [policies, setPolicies] = useState<PolicyDoc[]>(STARTER_POLICIES);
 
   const [selectedCourseForAdmission, setSelectedCourseForAdmission] = useState<string>(
     STARTER_COURSES[0].id
   );
   const [activeLiveClass, setActiveLiveClass] = useState<LiveClass | null>(null);
   const [activeNotice, setActiveNotice] = useState<Notice | null>(null);
+  const [activeArticle, setActiveArticle] = useState<Article | null>(null);
+  const [activeGalleryItem, setActiveGalleryItem] = useState<GalleryItem | null>(null);
+  const [activePolicySlug, setActivePolicySlug] = useState<PolicySlug | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'student' | 'admin'>('student');
   const [portalOpen, setPortalOpen] = useState(false);
   const [portalInitialTab, setPortalInitialTab] = useState<'student' | 'admin'>('student');
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   // Update HTML lang and direction when switching বাংলা / EN
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = TRANSLATIONS[lang].dir;
   }, [lang]);
+
+  // Show subtle scroll-to-top control only after scrolling down past the hero
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 560);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Close topmost reader or auth modal on Escape without disturbing unsaved dashboard edits
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (activeNotice) {
+        setActiveNotice(null);
+      } else if (activeLiveClass) {
+        setActiveLiveClass(null);
+      } else if (activeArticle) {
+        setActiveArticle(null);
+      } else if (activeGalleryItem) {
+        setActiveGalleryItem(null);
+      } else if (activePolicySlug) {
+        setActivePolicySlug(null);
+      } else if (authModalOpen) {
+        setAuthModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeNotice, activeLiveClass, activeArticle, activeGalleryItem, activePolicySlug, authModalOpen]);
 
   // Fetch public catalog & CMS settings from Firestore (falls back cleanly to starter defaults)
   const fetchPublicData = useCallback(async () => {
@@ -93,6 +144,10 @@ function AppContent() {
         teachersSnap,
         testiSnap,
         faqsSnap,
+        packagesSnap,
+        articlesSnap,
+        gallerySnap,
+        policiesSnap,
       ] = await Promise.all([
         getDoc(doc(db, 'siteSettings', 'main')),
         getDocs(query(collection(db, 'courses'), limit(50))),
@@ -101,6 +156,10 @@ function AppContent() {
         getDocs(query(collection(db, 'teachers'), limit(30))),
         getDocs(query(collection(db, 'testimonials'), limit(30))),
         getDocs(query(collection(db, 'faqs'), limit(40))),
+        getDocs(query(collection(db, 'packages'), limit(30))),
+        getDocs(query(collection(db, 'articles'), limit(30))),
+        getDocs(query(collection(db, 'gallery'), limit(30))),
+        getDocs(query(collection(db, 'policies'), limit(30))),
       ]);
 
       if (settingsSnap.exists()) {
@@ -108,12 +167,30 @@ function AppContent() {
         setSiteSettings({
           ...DEFAULT_SITE_SETTINGS,
           ...remote,
-          founderNameBn: remote.founderNameBn?.trim() || DEFAULT_SITE_SETTINGS.founderNameBn,
-          founderNameEn: remote.founderNameEn?.trim() || DEFAULT_SITE_SETTINGS.founderNameEn,
-          founderTitleBn: remote.founderTitleBn?.trim() || DEFAULT_SITE_SETTINGS.founderTitleBn,
-          founderTitleEn: remote.founderTitleEn?.trim() || DEFAULT_SITE_SETTINGS.founderTitleEn,
-          founderInitialsBn: remote.founderInitialsBn?.trim() || DEFAULT_SITE_SETTINGS.founderInitialsBn,
-          founderInitialsEn: remote.founderInitialsEn?.trim() || DEFAULT_SITE_SETTINGS.founderInitialsEn,
+          founderNameBn:
+            typeof remote.founderNameBn === 'string'
+              ? remote.founderNameBn.trim()
+              : DEFAULT_SITE_SETTINGS.founderNameBn,
+          founderNameEn:
+            typeof remote.founderNameEn === 'string'
+              ? remote.founderNameEn.trim()
+              : DEFAULT_SITE_SETTINGS.founderNameEn,
+          founderTitleBn:
+            typeof remote.founderTitleBn === 'string'
+              ? remote.founderTitleBn.trim()
+              : DEFAULT_SITE_SETTINGS.founderTitleBn,
+          founderTitleEn:
+            typeof remote.founderTitleEn === 'string'
+              ? remote.founderTitleEn.trim()
+              : DEFAULT_SITE_SETTINGS.founderTitleEn,
+          founderInitialsBn:
+            typeof remote.founderInitialsBn === 'string'
+              ? remote.founderInitialsBn.trim()
+              : DEFAULT_SITE_SETTINGS.founderInitialsBn,
+          founderInitialsEn:
+            typeof remote.founderInitialsEn === 'string'
+              ? remote.founderInitialsEn.trim()
+              : DEFAULT_SITE_SETTINGS.founderInitialsEn,
         });
       }
 
@@ -127,12 +204,24 @@ function AppContent() {
       }
 
       if (!classesSnap.empty) {
-        setLiveClasses(
-          classesSnap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<LiveClass, 'id'>),
-          }))
-        );
+        const remoteClasses = classesSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<LiveClass, 'id'>),
+        }));
+        const remoteIds = new Set(remoteClasses.map((c) => c.id));
+        const isSingleStarterOverride =
+          remoteClasses.length === 1 &&
+          STARTER_LIVE_CLASSES.some((s) => s.id === remoteClasses[0].id);
+        const mergedClasses = isSingleStarterOverride
+          ? [
+              ...remoteClasses,
+              ...STARTER_LIVE_CLASSES.filter((s) => !remoteIds.has(s.id)),
+            ]
+          : remoteClasses;
+        const statusRank = (s: LiveClass['status']) =>
+          s === 'live' ? 0 : s === 'scheduled' ? 1 : 2;
+        mergedClasses.sort((a, b) => statusRank(a.status) - statusRank(b.status));
+        setLiveClasses(mergedClasses);
       }
 
       if (!noticesSnap.empty) {
@@ -163,6 +252,34 @@ function AppContent() {
           .map((d) => ({ id: d.id, ...(d.data() as Omit<FaqItem, 'id'>) }))
           .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
         setFaqs(fetched);
+      }
+
+      if (!packagesSnap.empty) {
+        const fetched = packagesSnap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<FeePackage, 'id'>) }))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        setPackages(fetched);
+      }
+
+      if (!articlesSnap.empty) {
+        const fetched = articlesSnap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<Article, 'id'>) }))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        setArticles(fetched);
+      }
+
+      if (!gallerySnap.empty) {
+        const fetched = gallerySnap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<GalleryItem, 'id'>) }))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        setGallery(fetched);
+      }
+
+      if (!policiesSnap.empty) {
+        const fetched = policiesSnap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<PolicyDoc, 'id'>) }))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        setPolicies(fetched);
       }
     } catch (err) {
       console.error('Public catalog load notice:', err);
@@ -240,7 +357,7 @@ function AppContent() {
         return;
       }
 
-      // Standard Google or Verified Email/Password account
+      // Standard Email/Password account (admin requires verification; students enter immediately)
       const profile: UserProfile = {
         uid: fbUser.uid,
         displayName: (fbUser.displayName || (resolvedAdmin ? 'Academy Admin' : 'শিক্ষার্থী')).slice(0, 120),
@@ -250,46 +367,50 @@ function AppContent() {
       };
       setUser(profile);
 
-      if (fbUser.emailVerified && fbUser.email) {
-        try {
-          const userRef = doc(db, 'users', fbUser.uid);
-          const snap = await getDoc(userRef);
-          if (!snap.exists()) {
-            await setDoc(userRef, {
-              uid: fbUser.uid,
-              displayName: profile.displayName,
-              email: profile.email,
+      try {
+        const userRef = doc(db, 'users', fbUser.uid);
+        const snap = await getDoc(userRef);
+        if (snap.exists()) {
+          const existingData = snap.data() as Partial<UserProfile>;
+          setUser({
+            ...profile,
+            displayName: existingData.displayName || profile.displayName,
+            studentId: existingData.studentId,
+            courseId: existingData.courseId,
+            courseTitle: existingData.courseTitle,
+            batchName: existingData.batchName,
+            accountStatus: existingData.accountStatus || 'active',
+            country: existingData.country,
+            phone: existingData.phone,
+            role: resolvedAdmin ? 'admin' : 'student',
+          });
+          if (
+            fbUser.emailVerified &&
+            fbUser.email &&
+            ((!existingData.displayName && Boolean(fbUser.displayName)) ||
+              (existingData.photoURL || '') !== (profile.photoURL || ''))
+          ) {
+            await updateDoc(userRef, {
+              displayName: existingData.displayName || profile.displayName,
               photoURL: profile.photoURL || '',
-              role: resolvedAdmin ? 'admin' : 'student',
-              createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
-          } else {
-            const existingData = snap.data() as Partial<UserProfile>;
-            setUser({
-              ...profile,
-              studentId: existingData.studentId,
-              courseId: existingData.courseId,
-              courseTitle: existingData.courseTitle,
-              batchName: existingData.batchName,
-              accountStatus: existingData.accountStatus,
-              country: existingData.country,
-              phone: existingData.phone,
-            });
-            if (
-              existingData.displayName !== profile.displayName ||
-              (existingData.photoURL || '') !== (profile.photoURL || '')
-            ) {
-              await updateDoc(userRef, {
-                displayName: profile.displayName,
-                photoURL: profile.photoURL || '',
-                updatedAt: serverTimestamp(),
-              });
-            }
           }
-        } catch (error) {
-          console.error('User profile sync error:', error);
+        } else if (fbUser.emailVerified && fbUser.email) {
+          // Verified accounts without a profile doc are safe to initialize here.
+          // Newly registered unverified student accounts are written directly by the admission form.
+          await setDoc(userRef, {
+            uid: fbUser.uid,
+            displayName: profile.displayName,
+            email: profile.email,
+            photoURL: profile.photoURL || '',
+            role: resolvedAdmin ? 'admin' : 'student',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
         }
+      } catch (error) {
+        console.error('User profile sync error:', error);
       }
     });
 
@@ -379,11 +500,19 @@ function AppContent() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#122119]">
+    <div className="min-h-screen flex flex-col bg-white text-[#122119] overflow-x-clip">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#036635] focus:text-white focus:font-bold focus:shadow-lg"
+      >
+        {lang === 'en' ? 'Skip to main content' : 'মূল কন্টেন্টে যান'}
+      </a>
       <SeoHead
         lang={lang}
         siteSettings={siteSettings}
         courses={courses}
+        packages={packages}
+        articles={articles}
         faqs={faqs}
       />
       {/* Unverified Admin Email/Password safety banner */}
@@ -438,7 +567,7 @@ function AppContent() {
         onNoticeClick={(n) => setActiveNotice(n)}
       />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <HeroSlider
           lang={lang}
           siteSettings={siteSettings}
@@ -450,28 +579,28 @@ function AppContent() {
           }
         />
 
-        {/* Highlighted Emerald & Gold KPI Strip directly above Student Corner */}
-        <section className="w-full bg-gradient-to-r from-[#013118] via-[#036635] to-[#013118] shadow-md relative overflow-hidden">
+        {/* Highlighted Royal Emerald & Antique Gold KPI Strip */}
+        <section className="w-full islamic-emerald-royal shadow-lg relative overflow-hidden">
           <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
           <div
-            className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-80"
+            className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-85"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(235,184,52,0.22),transparent_65%)]"
+            className="animate-float-gentle pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[280px] rounded-full islamic-ambient-glow"
             aria-hidden="true"
           />
-          <div className="relative max-w-[1280px] mx-auto px-3.5 sm:px-6 py-5 sm:py-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="relative max-w-[1280px] mx-auto px-3.5 sm:px-6 py-6 sm:py-9 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {statsList.map((stat, idx) => {
               const Icon = [Award, Globe, BookOpen, Radio][idx] || Award;
               return (
-                <Reveal key={idx} delay={idx * 75}>
-                  <div className="card-islamic-hover group h-full flex flex-col sm:flex-row items-center sm:items-center gap-2.5 sm:gap-4 rounded-2xl bg-[#013118]/60 hover:bg-[#013118]/85 border border-[#ebb834]/40 hover:border-[#f5c842]/80 px-3 py-3.5 sm:px-5 sm:py-4.5 text-center sm:text-left shadow-sm backdrop-blur-[2px]">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-[#f8da6d] via-[#ebb834] to-[#c99218] text-[#02381c] flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
+                <Reveal key={idx} delay={idx * 80} variant="scale">
+                  <div className="card-islamic-hover group h-full flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 rounded-2xl bg-[#012915]/70 hover:bg-[#012915]/90 border border-[#e5b83b]/35 hover:border-[#f7e194]/80 px-3 py-4 sm:px-5 sm:py-5 text-center sm:text-left shadow-sm backdrop-blur-[2px]">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-[#f9e69d] via-[#e5b83b] to-[#c4921a] text-[#012915] flex items-center justify-center shrink-0 shadow-md transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
                       <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
                     <div className="min-w-0">
-                      <span className="block text-[18px] sm:text-[22px] lg:text-[24px] font-bold text-[#f7d05c] tabular-nums leading-tight tracking-tight">
+                      <span className="block text-[18px] sm:text-[22px] lg:text-[24px] font-bold text-[#f7dc7a] tabular-nums leading-tight tracking-tight">
                         {stat.value}
                       </span>
                       <span className="block text-[12px] sm:text-[13.5px] font-semibold text-white/95 mt-0.5 leading-snug">
@@ -505,6 +634,10 @@ function AppContent() {
           teachers={teachers}
           testimonials={testimonials}
           faqs={faqs}
+          packages={packages}
+          articles={articles}
+          gallery={gallery}
+          policies={policies}
           siteSettings={siteSettings}
           user={user}
           selectedCourseForAdmission={selectedCourseForAdmission}
@@ -512,6 +645,9 @@ function AppContent() {
           onOpenAuth={() => handleOpenAuth('student')}
           onJoinLiveClass={(cls) => setActiveLiveClass(cls)}
           onNoticeClick={(n) => setActiveNotice(n)}
+          onReadArticle={(art) => setActiveArticle(art)}
+          onOpenLightbox={(item) => setActiveGalleryItem(item)}
+          onOpenPolicy={(slug) => setActivePolicySlug(slug)}
           onOpenPortal={handleOpenPortal}
           onNavigate={handleNavigate}
         />
@@ -587,6 +723,34 @@ function AppContent() {
             setPortalInitialTab(mode);
             setPortalOpen(true);
           }}
+          onGoToAdmission={() => handleNavigate('admission')}
+        />
+      )}
+
+      {/* Reader Modals for Articles, Gallery Lightbox, and Official Policies */}
+      {activeArticle && (
+        <ArticleReaderModal
+          article={activeArticle}
+          lang={lang}
+          onClose={() => setActiveArticle(null)}
+        />
+      )}
+
+      {activeGalleryItem && (
+        <GalleryLightboxModal
+          item={activeGalleryItem}
+          lang={lang}
+          onClose={() => setActiveGalleryItem(null)}
+        />
+      )}
+
+      {activePolicySlug && (
+        <PolicyReaderModal
+          policies={policies}
+          activeSlug={activePolicySlug}
+          onSelectSlug={(slug) => setActivePolicySlug(slug)}
+          lang={lang}
+          onClose={() => setActivePolicySlug(null)}
         />
       )}
 
@@ -603,6 +767,10 @@ function AppContent() {
           teachers={teachers}
           testimonials={testimonials}
           faqs={faqs}
+          packages={packages}
+          articles={articles}
+          gallery={gallery}
+          policies={policies}
           siteSettings={siteSettings}
           onRefreshPublicData={fetchPublicData}
           onJoinLiveClass={(cls) => {
@@ -611,6 +779,18 @@ function AppContent() {
           }}
           onClose={() => setPortalOpen(false)}
         />
+      )}
+      {/* Subtle Scroll-to-Top Helper (no pulsing dots) */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label={lang === 'en' ? 'Back to top' : 'উপরে ফিরুন'}
+          title={lang === 'en' ? 'Back to top' : 'উপরে ফিরুন'}
+          className="fixed bottom-5 right-5 z-30 w-10 h-10 rounded-full bg-[#036635] hover:bg-[#024523] text-[#f5df98] border border-[#ebb834]/50 shadow-lg flex items-center justify-center transition-transform duration-200 hover:-translate-y-0.5 cursor-pointer"
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
       )}
     </div>
   );

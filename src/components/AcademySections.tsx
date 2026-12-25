@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
 import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+} from 'firebase/auth';
+import {
   addDoc,
   collection,
+  doc,
   serverTimestamp,
+  setDoc,
 } from 'firebase/firestore';
 import {
   ArrowRight,
@@ -11,8 +17,11 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   Globe,
   GraduationCap,
+  Lock,
   Mail,
   MapPin,
   Megaphone,
@@ -25,7 +34,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { db } from '../firebase';
+import { ADMIN_EMAIL, auth, db } from '../firebase';
 import { TRANSLATIONS } from '../i18n';
 import {
   ALL_DIASPORA_COUNTRIES,
@@ -37,12 +46,17 @@ import {
 import {
   EMAIL_REGEX,
   FIELD_LIMITS,
+  type Article,
   type Course,
   type CourseCategory,
   type FaqItem,
+  type FeePackage,
+  type GalleryItem,
   type Language,
   type LiveClass,
   type Notice,
+  type PolicyDoc,
+  type PolicySlug,
   type SiteSettings,
   type Teacher,
   type Testimonial,
@@ -50,6 +64,15 @@ import {
 } from '../types';
 import { AcademyLogo } from './AcademyLogo';
 import { TrustSections } from './TrustSections';
+import {
+  FeePackagesSection,
+  FreeTrialSection,
+  GallerySection,
+  JoinUsSection,
+  MethodologySection,
+  ProgressPreviewSection,
+  ResourcesSection,
+} from './AcademyExtras';
 import { Reveal } from './Reveal';
 import courseQuranDeskImg from '../assets/images/course_quran_desk_1798101342170.jpg';
 
@@ -61,6 +84,10 @@ interface AcademySectionsProps {
   teachers?: Teacher[];
   testimonials?: Testimonial[];
   faqs?: FaqItem[];
+  packages: FeePackage[];
+  articles: Article[];
+  gallery: GalleryItem[];
+  policies: PolicyDoc[];
   siteSettings?: SiteSettings;
   user: UserProfile | null;
   selectedCourseForAdmission: string;
@@ -68,6 +95,9 @@ interface AcademySectionsProps {
   onOpenAuth: () => void;
   onJoinLiveClass: (liveClass: LiveClass) => void;
   onNoticeClick: (notice: Notice) => void;
+  onReadArticle: (article: Article) => void;
+  onOpenLightbox: (item: GalleryItem) => void;
+  onOpenPolicy: (slug: PolicySlug) => void;
   onOpenPortal: (tab?: 'student' | 'admin') => void;
   onNavigate: (id: string) => void;
 }
@@ -80,6 +110,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   teachers,
   testimonials,
   faqs,
+  packages,
+  articles,
+  gallery,
+  policies,
   siteSettings,
   user,
   selectedCourseForAdmission,
@@ -87,6 +121,9 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   onOpenAuth,
   onJoinLiveClass,
   onNoticeClick,
+  onReadArticle,
+  onOpenLightbox,
+  onOpenPolicy,
   onOpenPortal,
   onNavigate,
 }) => {
@@ -94,7 +131,11 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   const helplinePhone = siteSettings?.helplinePhone || '+8801518-494454';
   const helplineTel = helplinePhone.replace(/[^0-9+]/g, '');
   const whatsappNumber = (siteSettings?.whatsappNumber || '8801518494454').replace(/[^0-9]/g, '');
-  const officialEmail = siteSettings?.officialEmail || 'easylearnquranbd@gmail.com';
+  const rawOfficialEmail = (siteSettings?.officialEmail || 'easylearnquranbd@gmail.com').trim();
+  const officialEmail =
+    EMAIL_REGEX.test(rawOfficialEmail) && !/[?#&\r\n]/.test(rawOfficialEmail)
+      ? rawOfficialEmail
+      : 'easylearnquranbd@gmail.com';
   const rawFbUrl = (siteSettings?.facebookUrl || '').trim();
   const facebookUrl =
     rawFbUrl.startsWith('https://') && rawFbUrl !== 'https://www.facebook.com/'
@@ -169,6 +210,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   const [country, setCountry] = useState('Bangladesh');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(user?.email || '');
+  const [admissionPassword, setAdmissionPassword] = useState('');
+  const [admissionConfirmPassword, setAdmissionConfirmPassword] = useState('');
+  const [showAdmissionPass, setShowAdmissionPass] = useState(false);
+  const [admissionAccountExists, setAdmissionAccountExists] = useState(false);
   const [preferredTime, setPreferredTime] = useState('আলোচনা সাপেক্ষে নির্ধারণ করব');
   const [notes, setNotes] = useState('');
   const [admissionSubmitting, setAdmissionSubmitting] = useState(false);
@@ -209,11 +254,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
     e.preventDefault();
     setAdmissionError('');
     setAdmissionSuccess(false);
-
-    if (!user) {
-      onOpenAuth();
-      return;
-    }
+    setAdmissionAccountExists(false);
 
     const chosenCourse =
       courses.find((c) => c.id === selectedCourseForAdmission) || courses[0];
@@ -224,8 +265,13 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
       return;
     }
 
+    const trimmedName = studentName.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedCountry = country.trim() || 'Bangladesh';
     const parsedAge = Number(age);
-    if (!studentName.trim() || studentName.trim().length > FIELD_LIMITS.displayName) {
+
+    if (!trimmedName || trimmedName.length > FIELD_LIMITS.displayName) {
       setAdmissionError(
         lang === 'en' ? 'Please enter a valid student name.' : 'শিক্ষার্থীর সঠিক নাম লিখুন।'
       );
@@ -239,7 +285,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
       );
       return;
     }
-    if (!phone.trim() || phone.trim().length < 5) {
+    if (!trimmedPhone || trimmedPhone.length < 5) {
       setAdmissionError(
         lang === 'en'
           ? 'Please enter a valid phone / WhatsApp number.'
@@ -247,24 +293,82 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
       );
       return;
     }
-    if (!EMAIL_REGEX.test(email.trim())) {
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
       setAdmissionError(
         lang === 'en' ? 'Please enter a valid email address.' : 'সঠিক ইমেইল ঠিকানা লিখুন।'
       );
       return;
     }
 
+    if (!user) {
+      if (trimmedEmail === ADMIN_EMAIL.toLowerCase()) {
+        setAdmissionError(
+          lang === 'en'
+            ? 'This email belongs to the academy admin. Please sign in through the Admin panel.'
+            : 'এই ইমেইলটি একাডেমির অ্যাডমিন অ্যাকাউন্টের জন্য সংরক্ষিত। অ্যাডমিন প্যানেল থেকে লগইন করুন।'
+        );
+        return;
+      }
+      if (admissionPassword.length < 6) {
+        setAdmissionError(
+          lang === 'en'
+            ? 'Password must be at least 6 characters long.'
+            : 'অ্যাকাউন্টের পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'
+        );
+        return;
+      }
+      if (admissionPassword !== admissionConfirmPassword) {
+        setAdmissionError(
+          lang === 'en'
+            ? 'Passwords do not match. Please re-enter carefully.'
+            : 'দুটি পাসওয়ার্ড মেলেনি। অনুগ্রহ করে পুনরায় সঠিকভাবে লিখুন।'
+        );
+        return;
+      }
+    }
+
     setAdmissionSubmitting(true);
+    let activeUid = user?.uid || auth.currentUser?.uid || '';
+    let createdNewAccount = false;
+
     try {
+      if (!activeUid) {
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          trimmedEmail,
+          admissionPassword
+        );
+        createdNewAccount = true;
+        activeUid = cred.user.uid;
+        await updateProfile(cred.user, {
+          displayName: trimmedName.slice(0, FIELD_LIMITS.displayName),
+        });
+        const authEmail = (cred.user.email || trimmedEmail).toLowerCase();
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          uid: cred.user.uid,
+          displayName: trimmedName.slice(0, FIELD_LIMITS.displayName),
+          email: authEmail.slice(0, FIELD_LIMITS.email),
+          photoURL: '',
+          role: 'student',
+          country: trimmedCountry.slice(0, FIELD_LIMITS.country),
+          phone: trimmedPhone.slice(0, FIELD_LIMITS.phone),
+          courseId: chosenCourse.id,
+          courseTitle: chosenCourse.titleBn.slice(0, FIELD_LIMITS.title),
+          accountStatus: 'active',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
       await addDoc(collection(db, 'admissions'), {
-        applicantUid: user.uid,
-        studentName: studentName.trim().slice(0, FIELD_LIMITS.displayName),
+        applicantUid: activeUid,
+        studentName: trimmedName.slice(0, FIELD_LIMITS.displayName),
         guardianName: guardianName.trim().slice(0, FIELD_LIMITS.displayName),
         age: parsedAge,
         genderBatch,
-        country: (country.trim() || 'Bangladesh').slice(0, FIELD_LIMITS.country),
-        phone: phone.trim().slice(0, FIELD_LIMITS.phone),
-        email: email.trim().slice(0, FIELD_LIMITS.email),
+        country: trimmedCountry.slice(0, FIELD_LIMITS.country),
+        phone: trimmedPhone.slice(0, FIELD_LIMITS.phone),
+        email: trimmedEmail.slice(0, FIELD_LIMITS.email),
         courseId: chosenCourse.id,
         courseTitle: chosenCourse.titleBn.slice(0, FIELD_LIMITS.title),
         preferredTime: preferredTime.trim().slice(0, 80),
@@ -277,13 +381,61 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
       setGuardianName('');
       setPhone('');
       setNotes('');
+      setAdmissionPassword('');
+      setAdmissionConfirmPassword('');
+      setAdmissionAccountExists(false);
     } catch (error) {
-      console.error('Admission submission error:', error);
-      setAdmissionError(
-        lang === 'en'
-          ? 'Could not submit your application right now. Please try again or contact us on WhatsApp.'
-          : 'আবেদন জমা দেওয়া যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন অথবা হোয়াটসঅ্যাপে যোগাযোগ করুন।'
-      );
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/email-already-in-use') {
+        setAdmissionAccountExists(true);
+        setAdmissionError(
+          lang === 'en'
+            ? 'An account with this email already exists. Please sign in to submit your application.'
+            : 'এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট তৈরি আছে। আবেদন জমা দিতে অনুগ্রহ করে লগইন করুন।'
+        );
+      } else if (code === 'auth/weak-password') {
+        setAdmissionError(
+          lang === 'en'
+            ? 'Password is too weak. Please use at least 6 characters.'
+            : 'পাসওয়ার্ডটি দুর্বল। অনুগ্রহ করে কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'
+        );
+      } else if (code === 'auth/invalid-email') {
+        setAdmissionError(
+          lang === 'en'
+            ? 'Invalid email format. Please check your email address.'
+            : 'ইমেইল ঠিকানার ফরম্যাট সঠিক নয়।'
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setAdmissionError(
+          lang === 'en'
+            ? 'Email/Password registration is currently disabled. Please contact us on WhatsApp.'
+            : 'ইমেইল ও পাসওয়ার্ড রেজিস্ট্রেশন বর্তমানে বন্ধ আছে। অনুগ্রহ করে হোয়াটসঅ্যাপে যোগাযোগ করুন।'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAdmissionError(
+          lang === 'en'
+            ? 'Network error. Please check your internet connection and try again.'
+            : 'ইন্টারনেট সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+        );
+      } else if (createdNewAccount) {
+        setAdmissionPassword('');
+        setAdmissionConfirmPassword('');
+        setAdmissionError(
+          lang === 'en'
+            ? 'Your student account was created and signed in, but submitting the application failed. Please click submit again.'
+            : 'আপনার শিক্ষার্থী অ্যাকাউন্ট তৈরি ও লগইন হয়েছে, তবে আবেদনটি জমা হয়নি। অনুগ্রহ করে আবার জমা দিন বাটনে ক্লিক করুন।'
+        );
+      } else {
+        console.error('Admission submission error:', error);
+        setAdmissionError(
+          lang === 'en'
+            ? 'Could not submit your application right now. Please try again or contact us on WhatsApp.'
+            : 'আবেদন জমা দেওয়া যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন অথবা হোয়াটসঅ্যাপে যোগাযোগ করুন।'
+        );
+      }
     } finally {
       setAdmissionSubmitting(false);
     }
@@ -353,11 +505,13 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
         <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             {/* Image Column */}
-            <Reveal className="lg:col-span-5 flex">
+            <Reveal variant="left" className="lg:col-span-5 flex">
               <div className="group relative w-full rounded-2xl overflow-hidden border-2 border-[#ebb834]/45 bg-[#024523] min-h-[300px] shadow-[0_16px_36px_-14px_rgba(2,69,35,0.28)]">
                 <img
                   src={courseQuranDeskImg}
                   alt="সহজ কুরআন শিক্ষা বাংলাদেশ পড়াশোনার পরিবেশ"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
@@ -378,7 +532,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
             </Reveal>
 
             {/* Content Column */}
-            <Reveal delay={100} className="lg:col-span-7 flex flex-col justify-center">
+            <Reveal delay={100} variant="right" className="lg:col-span-7 flex flex-col justify-center">
               <div className="flex items-center gap-2 mb-2">
                 <span className="inline-block w-6 h-[3px] rounded-full bg-gradient-to-r from-[#a80c24] to-[#ebb834]" />
                 <p className="text-[13.5px] font-bold text-[#a80c24] tracking-wide">
@@ -416,7 +570,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
       {/* Courses Section (কোর্সমূহ) — 1-to-1 International Live Classes */}
       <section
         id="courses"
-        className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-[#faf9f3] via-[#f2f7f3] to-[#faf9f3] py-12 sm:py-16 lg:py-20 border-y border-emerald-900/10"
+        className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-sage py-12 sm:py-16 lg:py-20 border-y border-emerald-900/10"
       >
         <div
           aria-hidden="true"
@@ -656,6 +810,14 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
         </div>
       </section>
 
+      {/* Course Fee Packages (হাদিয়া আলোচনা সাপেক্ষে) */}
+      <FeePackagesSection
+        lang={lang}
+        packages={packages}
+        onBookTrial={() => onNavigate('trial')}
+        onGoAdmission={() => onNavigate('admission')}
+      />
+
       {/* Global Flexible Schedule & Live Classroom Section (রুটিন ও লাইভ রুম) */}
       <section id="routine" className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-white via-[#fafcf9] to-white py-12 sm:py-16 lg:py-20">
         <div
@@ -783,14 +945,14 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
 
           {/* Interactive Europe-First Global Diaspora Region & Country Selector */}
           <Reveal>
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#013118] via-[#024925] to-[#035d2f] border border-[#ebb834]/50 border-t-[4px] border-t-[#ebb834] p-6 sm:p-8 text-white mb-10 shadow-[0_18px_40px_-14px_rgba(2,69,35,0.42)]">
+            <div className="relative overflow-hidden rounded-2xl islamic-emerald-royal border border-[#ebb834]/50 border-t-[4px] border-t-[#ebb834] p-6 sm:p-8 text-white mb-10 shadow-[0_18px_40px_-14px_rgba(2,69,35,0.42)]">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-70"
               />
               <div
                 aria-hidden="true"
-                className="animate-float-gentle pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-[#ebb834]/12 blur-3xl"
+                className="islamic-ambient-glow pointer-events-none absolute -right-16 -top-16 w-72 h-72 rounded-full bg-[#ebb834]/12 blur-3xl"
               />
               <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-5 border-b border-white/15">
               <div>
@@ -861,7 +1023,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
             </div>
 
             {/* Suggested 3 Flexible Windows converted accurately with DST awareness */}
-            <div className="grid sm:grid-cols-3 gap-4 mt-6">
+            <div className="grid md:grid-cols-3 gap-4 mt-6">
               {[
                 {
                   slotBn: 'সকালের সেশন',
@@ -981,8 +1143,22 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
               </span>
             </div>
 
+            {liveClasses.length === 0 ? (
+              <div className="rounded-2xl bg-[#f4f8f3] border border-emerald-900/12 p-8 text-center">
+                <p className="text-[15px] font-semibold text-[#102319]">
+                  {lang === 'en'
+                    ? 'No live classroom rooms are scheduled right now.'
+                    : 'এই মুহূর্তে কোনো লাইভ ক্লাসরুম নির্ধারিত নেই।'}
+                </p>
+                <p className="text-[13.5px] text-slate-600 mt-1">
+                  {lang === 'en'
+                    ? 'Please submit the admission form or contact us on WhatsApp to book your 1-to-1 class slot.'
+                    : 'আপনার সুবিধাজনক সময়ে ১-টু-১ ক্লাস বুক করতে অনলাইন ভর্তি ফরম পূরণ করুন বা হোয়াটসঅ্যাপে যোগাযোগ করুন।'}
+                </p>
+              </div>
+            ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {liveClasses.slice(0, 3).map((cls) => {
+              {liveClasses.map((cls) => {
                 const isLive = cls.status === 'live';
                 return (
                   <div
@@ -1031,6 +1207,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                 );
               })}
             </div>
+            )}
           </div>
         </div>
       </section>
@@ -1038,7 +1215,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
       {/* Notice Board Section (নোটিশ বোর্ড) */}
       <section
         id="notices"
-        className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-[#faf9f3] via-[#f2f7f3] to-[#faf9f3] py-12 sm:py-16 lg:py-22 border-y border-emerald-950/10"
+        className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-pearl py-12 sm:py-16 lg:py-22 border-y border-emerald-950/10"
       >
         <div
           aria-hidden="true"
@@ -1210,14 +1387,14 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
               return (
                 <div className="grid lg:grid-cols-12 gap-6 items-stretch">
                   {/* Spotlight Featured Notice */}
-                  <article className="lg:col-span-7 relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#013118] via-[#024a26] to-[#035d2f] border border-[#ebb834]/45 border-t-[4px] border-t-[#ebb834] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
+                  <article className="lg:col-span-7 relative overflow-hidden rounded-2xl islamic-emerald-royal border border-[#ebb834]/45 border-t-[4px] border-t-[#ebb834] text-white p-6 sm:p-9 flex flex-col justify-between shadow-lg">
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-65"
                     />
                     <div
                       aria-hidden="true"
-                      className="animate-float-gentle pointer-events-none absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-[#ebb834]/15 blur-2xl"
+                      className="islamic-ambient-glow pointer-events-none absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-[#ebb834]/15 blur-2xl"
                     />
 
                     <div className="relative">
@@ -1394,6 +1571,20 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
         </div>
       </section>
 
+      {/* Teaching Methodology */}
+      <MethodologySection lang={lang} onNavigate={onNavigate} />
+
+      {/* Student Progress Tracking Preview */}
+      <ProgressPreviewSection
+        lang={lang}
+        user={user}
+        onOpenPortal={() => (user ? onOpenPortal('student') : onOpenAuth())}
+        onGoAdmission={() => onNavigate('admission')}
+      />
+
+      {/* Free Trial Class Booking (Login-Free) */}
+      <FreeTrialSection lang={lang} courses={courses} siteSettings={siteSettings} />
+
       {/* Online Admission Section (অনলাইন ভর্তি) */}
       <section id="admission" className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-white via-[#fafcf9] to-white py-12 sm:py-16 lg:py-20">
         <div
@@ -1403,15 +1594,15 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
         <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Left Intro Card */}
-            <Reveal className="lg:col-span-5">
-              <div className="relative overflow-hidden bg-gradient-to-br from-[#013118] via-[#024523] to-[#035a2d] text-white rounded-2xl border border-[#ebb834]/30 border-t-[4px] border-t-[#ebb834] p-5 sm:p-8 shadow-[0_18px_38px_-14px_rgba(2,69,35,0.4)]">
+            <Reveal variant="left" className="lg:col-span-5">
+              <div className="relative overflow-hidden islamic-emerald-royal text-white rounded-2xl border border-[#e5b83b]/35 border-t-[4px] border-t-[#e5b83b] p-5 sm:p-8 shadow-[0_18px_38px_-14px_rgba(2,69,35,0.4)]">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-70"
                 />
                 <div
                   aria-hidden="true"
-                  className="animate-float-gentle pointer-events-none absolute -right-14 -bottom-14 w-56 h-56 rounded-full bg-[#ebb834]/12 blur-2xl"
+                  className="islamic-ambient-glow -right-14 -bottom-14 w-56 h-56"
                 />
                 <div className="relative">
               <p className="text-[13px] font-semibold text-[#f2be35] mb-2">
@@ -1465,7 +1656,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
             </Reveal>
 
             {/* Right Form */}
-            <Reveal delay={90} className="lg:col-span-7">
+            <Reveal variant="right" delay={90} className="lg:col-span-7">
             <div className="bg-gradient-to-b from-[#fafcf9] to-[#f4f9f5] border border-emerald-900/12 border-t-[4px] border-t-[#036635] rounded-2xl p-5 sm:p-8 shadow-[0_14px_34px_-14px_rgba(2,69,35,0.18)]">
               {admissionSuccess ? (
                 <div className="py-10 text-center space-y-4">
@@ -1498,16 +1689,16 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
               ) : (
                 <form onSubmit={handleAdmissionSubmit} className="space-y-4">
                   {!user && (
-                    <div className="p-4 rounded-xl bg-[#ebb834]/15 border border-[#ebb834]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
+                    <div className="p-4 rounded-xl bg-[#036635]/[0.07] border border-[#036635]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
                       <p className="text-[13.5px] font-medium text-[#122119]">
                         {t.admission.signInPrompt}
                       </p>
                       <button
                         type="button"
                         onClick={onOpenAuth}
-                        className="px-4 py-2 rounded-full bg-[#036635] text-white text-[13px] font-bold whitespace-nowrap cursor-pointer shrink-0"
+                        className="px-4 py-1.5 rounded-full bg-white border border-[#036635]/30 text-[#036635] hover:bg-[#036635] hover:text-white transition-colors text-[12.5px] font-bold whitespace-nowrap cursor-pointer shrink-0"
                       >
-                        {lang === 'en' ? 'Sign In' : 'লগইন করুন'}
+                        {lang === 'en' ? 'Already have an account?' : 'ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন'}
                       </button>
                     </div>
                   )}
@@ -1544,7 +1735,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                     </div>
                   </div>
 
-                  <div className="grid sm:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
                     <div>
                       <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
                         {lang === 'en' ? 'Age *' : 'বয়স *'}
@@ -1581,7 +1772,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                         </option>
                       </select>
                     </div>
-                    <div>
+                    <div className="col-span-2 sm:col-span-1">
                       <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
                         {lang === 'en' ? 'Country *' : 'দেশ *'}
                       </label>
@@ -1623,12 +1814,83 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                         required
                         maxLength={FIELD_LIMITS.email}
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (admissionAccountExists) setAdmissionAccountExists(false);
+                        }}
                         placeholder="example@gmail.com"
                         className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
                       />
                     </div>
                   </div>
+
+                  {!user && (
+                    <div className="p-4 rounded-xl bg-[#036635]/[0.05] border border-[#036635]/20 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-[#036635] shrink-0" />
+                        <p className="text-[13.5px] font-bold text-[#024523]">
+                          {lang === 'en'
+                            ? 'Create Student Panel Password (Email & Password Login)'
+                            : 'স্টুডেন্ট প্যানেল অ্যাকাউন্ট তৈরি (ইমেইল ও পাসওয়ার্ড)'}
+                        </p>
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                            {lang === 'en' ? 'Password (min 6 chars) *' : 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *'}
+                          </label>
+                          <div className="relative">
+                            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type={showAdmissionPass ? 'text' : 'password'}
+                              required
+                              minLength={6}
+                              autoComplete="new-password"
+                              value={admissionPassword}
+                              onChange={(e) => setAdmissionPassword(e.target.value)}
+                              placeholder={lang === 'en' ? 'Enter a password' : 'একটি পাসওয়ার্ড দিন'}
+                              className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowAdmissionPass((prev) => !prev)}
+                              className="p-1 text-slate-400 hover:text-slate-700 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                              aria-label={showAdmissionPass ? 'Hide password' : 'Show password'}
+                            >
+                              {showAdmissionPass ? (
+                                <EyeOff className="w-4 h-4" />
+                              ) : (
+                                <Eye className="w-4 h-4" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                            {lang === 'en' ? 'Confirm Password *' : 'পাসওয়ার্ড নিশ্চিত করুন *'}
+                          </label>
+                          <div className="relative">
+                            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type={showAdmissionPass ? 'text' : 'password'}
+                              required
+                              minLength={6}
+                              autoComplete="new-password"
+                              value={admissionConfirmPassword}
+                              onChange={(e) => setAdmissionConfirmPassword(e.target.value)}
+                              placeholder={lang === 'en' ? 'Re-enter password' : 'পাসওয়ার্ডটি পুনরায় লিখুন'}
+                              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-[12px] text-slate-600">
+                        {lang === 'en'
+                          ? 'Your account will be created immediately upon submitting so you can access your Student Dashboard right away.'
+                          : 'আবেদন জমা দেওয়ার সাথে সাথেই এই ইমেইল ও পাসওয়ার্ড দিয়ে আপনার অ্যাকাউন্ট তৈরি হবে এবং সরাসরি স্টুডেন্ট ড্যাশবোর্ডে প্রবেশ করতে পারবেন।'}
+                      </p>
+                    </div>
+                  )}
 
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
@@ -1708,9 +1970,20 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                   </div>
 
                   {admissionError && (
-                    <p className="text-[13.5px] font-semibold text-[#a80c24]">
-                      {admissionError}
-                    </p>
+                    <div className="p-3 rounded-xl bg-[#a80c24]/[0.07] border border-[#a80c24]/25 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[13.5px] font-semibold text-[#a80c24]">
+                        {admissionError}
+                      </p>
+                      {admissionAccountExists && (
+                        <button
+                          type="button"
+                          onClick={onOpenAuth}
+                          className="px-4 py-1.5 rounded-full bg-[#036635] hover:bg-[#024523] text-white text-[12.5px] font-bold whitespace-nowrap cursor-pointer shrink-0"
+                        >
+                          {lang === 'en' ? 'Sign In Now' : 'এখনই লগইন করুন'}
+                        </button>
+                      )}
+                    </div>
                   )}
 
                   <button
@@ -1720,10 +1993,18 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                   >
                     <GraduationCap className="w-5 h-5" />
                     {admissionSubmitting
-                      ? lang === 'en'
-                        ? 'Submitting...'
-                        : 'জমা হচ্ছে...'
-                      : t.admission.submitBtn}
+                      ? user
+                        ? lang === 'en'
+                          ? 'Submitting...'
+                          : 'জমা হচ্ছে...'
+                        : lang === 'en'
+                        ? 'Creating account & submitting...'
+                        : 'অ্যাকাউন্ট তৈরি ও জমা হচ্ছে...'
+                      : user
+                      ? t.admission.submitBtn
+                      : lang === 'en'
+                      ? 'Create Account & Submit Application'
+                      : 'অ্যাকাউন্ট তৈরি ও আবেদন জমা দিন'}
                   </button>
                 </form>
               )}
@@ -1742,15 +2023,32 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
         onNavigate={onNavigate}
       />
 
+      {/* Blog & Islamic Educational Resources */}
+      <ResourcesSection
+        lang={lang}
+        articles={articles}
+        onReadArticle={onReadArticle}
+      />
+
+      {/* Photo & Video Gallery */}
+      <GallerySection
+        lang={lang}
+        gallery={gallery}
+        onOpenLightbox={onOpenLightbox}
+      />
+
+      {/* Join Us — Teacher / Muallimah / Volunteer / Partner */}
+      <JoinUsSection lang={lang} />
+
       {/* Contact Section (যোগাযোগ) */}
-      <section id="contact" className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-[#edf4ef] via-[#f4f8f4] to-[#edf4ef] py-12 sm:py-16 lg:py-20 border-t-[3px] border-[#036635]/20">
+      <section id="contact" className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-sage py-12 sm:py-16 lg:py-20 border-t-[3px] border-[#036635]/20">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 islamic-lattice-light opacity-85"
         />
         <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-10">
-            <Reveal className="lg:col-span-5 space-y-6">
+            <Reveal variant="left" className="lg:col-span-5 space-y-6">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="inline-block w-6 h-[3px] rounded-full bg-gradient-to-r from-[#a80c24] to-[#ebb834]" />
@@ -1830,7 +2128,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
               </div>
             </Reveal>
 
-            <Reveal delay={90} className="lg:col-span-7">
+            <Reveal delay={90} variant="right" className="lg:col-span-7">
             <div className="card-islamic-hover bg-white/95 border border-emerald-900/12 border-t-[4px] border-t-[#ebb834] rounded-2xl p-5 sm:p-8 shadow-[0_14px_34px_-14px_rgba(2,69,35,0.18)]">
               {contactSent ? (
                 <div className="py-8 text-center space-y-3">
@@ -1918,122 +2216,191 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
         </div>
       </section>
 
-      {/* Footer matching top bar forest emerald & gold accent */}
-      <footer className="w-full relative overflow-hidden bg-gradient-to-b from-[#023b1e] via-[#024523] to-[#012814] text-white">
+      {/* Footer matching top bar forest emerald & gold accent — 4 balanced columns */}
+      <footer className="w-full relative overflow-hidden islamic-emerald-royal text-white">
         <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-70"
         />
         <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 py-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 items-start pb-8 border-b border-white/15">
-            <div className="sm:col-span-2 lg:col-span-5 space-y-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 items-start pb-9 border-b border-white/15">
+            {/* Column 1: Academy Identity & Socials */}
+            <div className="sm:col-span-2 lg:col-span-4 space-y-3.5">
               <div className="bg-white rounded-xl px-3.5 py-2.5 inline-block max-w-full shadow-sm">
-                <AcademyLogo className="w-full max-w-[300px] sm:max-w-[330px] h-auto" />
+                <AcademyLogo className="w-full max-w-[290px] sm:max-w-[310px] h-auto" />
               </div>
               <p className="text-[13.5px] text-white/80 max-w-sm leading-relaxed">
                 {footerNote}
               </p>
-            </div>
 
-            <div className="lg:col-span-4">
-              <h4 className="text-[14px] font-bold text-[#ebb834] mb-3">
-                {lang === 'en' ? 'Quick Links' : 'দ্রুত লিংক'}
-              </h4>
-              <div className="grid grid-cols-2 gap-y-2 text-[14px] text-white/85">
-                {(['about', 'courses', 'routine', 'notices', 'admission', 'contact'] as const).map(
-                  (id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onNavigate(id)}
-                      className="text-left hover:text-[#f2be35] transition-colors cursor-pointer"
-                    >
-                      {t.nav[id]}
-                    </button>
-                  )
-                )}
+              {/* Preserved two-line Quran education quote */}
+              <div className="space-y-1 text-[12.5px] text-white/85 pt-1 leading-relaxed max-w-sm">
+                <p className="font-medium text-[#f5df98]">
+                  {lang === 'en'
+                    ? '“May every letter of the Holy Quran bring peace to the heart and light to life.”'
+                    : lang === 'ar'
+                    ? '«ليكن كل حرفٍ من القرآن الكريم طمأنينةً للقلب ونوراً للحياة.»'
+                    : '“কুরআনের প্রতিটি হরফ যেন হয়ে ওঠে হৃদয়ের শান্তি ও জীবনের আলোকবর্তিকা।”'}
+                </p>
+                <p className="text-white/75">
+                  {lang === 'en'
+                    ? 'Build a brighter tomorrow through accurate recitation and timeless Islamic learning.'
+                    : lang === 'ar'
+                    ? 'نصنع معاً غداً مشرقاً بالتلاوة الصحيحة والتربية القرآنية الأصيلة.'
+                    : 'সহিহ তিলাওয়াত ও দ্বীনি শিক্ষার মাধ্যমে গড়ে তুলুন সুন্দর ও আলোকিত আগামী।'}
+                </p>
+              </div>
+
+              {/* Social Icon Links: Facebook, Instagram, WhatsApp */}
+              <div className="pt-2 flex items-center gap-2.5">
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  title="Facebook"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-[#1877F2] border border-[#ebb834]/45 hover:border-[#1877F2] text-[#f5df98] hover:text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
+                >
+                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.77-3.91 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.44-4.92 8.44-9.94z" />
+                  </svg>
+                </a>
+
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  title="Instagram"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] border border-[#ebb834]/45 hover:border-transparent text-[#f5df98] hover:text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
+                >
+                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.366.062 2.633.334 3.608 1.308.975.975 1.247 2.242 1.308 3.608.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.062 1.366-.334 2.633-1.308 3.608-.975.975-2.242 1.247-3.608 1.308-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.366-.062-2.633-.334-3.608-1.308-.975-.975-1.247-2.242-1.308-3.608C2.175 15.584 2.163 15.204 2.163 12s.012-3.584.07-4.85c.062-1.366.334-2.633 1.308-3.608.975-.975 2.242-1.247 3.608-1.308C8.416 2.175 8.796 2.163 12 2.163zm0 1.802c-3.149 0-3.522.012-4.765.069-1.08.05-1.666.23-2.057.382-.517.2-.886.44-1.273.828-.388.387-.627.756-.828 1.273-.152.39-.332.977-.382 2.057-.057 1.243-.069 1.616-.069 4.765s.012 3.522.069 4.765c.05 1.08.23 1.666.382 2.057.2.517.44.886.828 1.273.387.388.756.627 1.273.828.39.152.977.332 2.057.382 1.243.057 1.616.069 4.765.069s3.522-.012 4.765-.069c1.08-.05 1.666-.23 2.057-.382.517-.2.886-.44 1.273-.828.388-.387.627-.756.828-1.273.152-.39.332-.977.382-2.057.057-1.243.069-1.616.069-4.765s-.012-3.522-.069-4.765c-.05-1.08-.23-1.666-.382-2.057-.2-.517-.44-.886-.828-1.273a3.43 3.43 0 0 0-1.273-.828c-.39-.152-.977-.332-2.057-.382-1.243-.057-1.616-.069-4.765-.069zm0 3.063a4.972 4.972 0 1 1 0 9.944 4.972 4.972 0 0 1 0-9.944zm0 8.142a3.17 3.17 0 1 0 0-6.34 3.17 3.17 0 0 0 0 6.34zm6.332-8.338a1.162 1.162 0 1 1-2.324 0 1.162 1.162 0 0 1 2.324 0z" />
+                  </svg>
+                </a>
+
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                  title="WhatsApp"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-[#25D366] border border-[#ebb834]/45 hover:border-[#25D366] text-[#f5df98] hover:text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
+                >
+                  <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.14c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.37c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.15.16-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.17 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.52.59.18 1.12.16 1.54.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z" />
+                  </svg>
+                </a>
               </div>
             </div>
 
+            {/* Column 2: Academy & Learning */}
             <div className="lg:col-span-3">
-              <h4 className="text-[14px] font-bold text-[#ebb834] mb-3">
-                {lang === 'en' ? 'Student Portal' : 'শিক্ষার্থী পোর্টাল'}
+              <h4 className="text-[14px] font-bold text-[#ebb834] mb-3.5">
+                {lang === 'en' ? 'Academy & Learning' : 'একাডেমি ও শিক্ষা'}
               </h4>
-              <div className="flex flex-col gap-2.5 items-start">
+              <ul className="space-y-2 text-[13.5px] text-white/85">
+                {(
+                  [
+                    { id: 'home', label: t.nav.home },
+                    { id: 'about', label: t.nav.about },
+                    { id: 'courses', label: t.nav.courses },
+                    { id: 'packages', label: t.nav.packages },
+                    { id: 'routine', label: t.nav.routine },
+                    { id: 'how-it-works', label: t.nav.howItWorks },
+                    { id: 'methodology', label: t.nav.methodology },
+                    { id: 'teachers', label: t.nav.teachers },
+                  ] as const
+                ).map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate(item.id);
+                      }}
+                      className="text-left hover:text-[#f2be35] transition-colors"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Column 3: Students & Community */}
+            <div className="lg:col-span-2">
+              <h4 className="text-[14px] font-bold text-[#ebb834] mb-3.5">
+                {lang === 'en' ? 'Community' : 'শিক্ষার্থী ও কমিউনিটি'}
+              </h4>
+              <ul className="space-y-2 text-[13.5px] text-white/85">
+                {(
+                  [
+                    { id: 'trial', label: t.nav.trial },
+                    { id: 'admission', label: t.nav.admission },
+                    { id: 'student-progress', label: t.nav.progress },
+                    { id: 'resources', label: t.nav.resources },
+                    { id: 'gallery', label: t.nav.gallery },
+                    { id: 'testimonials', label: t.nav.testimonials },
+                    { id: 'faq', label: t.nav.faq },
+                    { id: 'join-us', label: t.nav.joinUs },
+                    { id: 'contact', label: t.nav.contact },
+                  ] as const
+                ).map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate(item.id);
+                      }}
+                      className="text-left hover:text-[#f2be35] transition-colors"
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Column 4: Policies & Portal */}
+            <div className="lg:col-span-3 space-y-5">
+              <div>
+                <h4 className="text-[14px] font-bold text-[#ebb834] mb-3.5">
+                  {lang === 'en' ? 'Policies & Safety' : 'নীতিমালা ও নিরাপত্তা'}
+                </h4>
+                <ul className="space-y-2 text-[13.5px] text-white/85">
+                  {policies.map((pol) => (
+                    <li key={pol.slug}>
+                      <button
+                        type="button"
+                        onClick={() => onOpenPolicy(pol.slug)}
+                        className="text-left hover:text-[#f2be35] transition-colors cursor-pointer"
+                      >
+                        {lang === 'en' ? pol.titleEn : pol.titleBn}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => (user ? onOpenPortal('student') : onOpenAuth())}
-                  className="px-5 py-2 rounded-full bg-[#ebb834] hover:bg-[#d6a222] text-[#122119] font-bold text-[13.5px] cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#ebb834] hover:bg-[#d6a222] text-[#122119] font-bold text-[13.5px] cursor-pointer"
                 >
                   {user ? t.dashboardBtn : t.loginBtn}
                 </button>
-                <div className="space-y-1.5 text-[13px] text-white/85 pt-1 leading-relaxed">
-                  <p className="font-medium text-[#f5df98]">
-                    {lang === 'en'
-                      ? '“May every letter of the Holy Quran bring peace to the heart and light to life.”'
-                      : lang === 'ar'
-                      ? '«ليكن كل حرفٍ من القرآن الكريم طمأنينةً للقلب ونوراً للحياة.»'
-                      : '“কুরআনের প্রতিটি হরফ যেন হয়ে ওঠে হৃদয়ের শান্তি ও জীবনের আলোকবর্তিকা।”'}
-                  </p>
-                  <p className="text-white/80">
-                    {lang === 'en'
-                      ? 'Build a brighter tomorrow through accurate recitation and timeless Islamic learning.'
-                      : lang === 'ar'
-                      ? 'نصنع معاً غداً مشرقاً بالتلاوة الصحيحة والتربية القرآنية الأصيلة.'
-                      : 'সহিহ তিলাওয়াত ও দ্বীনি শিক্ষার মাধ্যমে গড়ে তুলুন সুন্দর ও আলোকিত আগামী।'}
-                  </p>
-                </div>
-
-                {/* Social Icon Links: Facebook, Instagram, WhatsApp */}
-                <div className="pt-2.5 flex items-center gap-2.5">
-                  <a
-                    href={facebookUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Facebook"
-                    title="Facebook"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-[#1877F2] border border-[#ebb834]/45 hover:border-[#1877F2] text-[#f5df98] hover:text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
-                  >
-                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.77-3.91 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.44-4.92 8.44-9.94z" />
-                    </svg>
-                  </a>
-
-                  <a
-                    href={instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Instagram"
-                    title="Instagram"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-gradient-to-tr hover:from-[#f09433] hover:via-[#dc2743] hover:to-[#bc1888] border border-[#ebb834]/45 hover:border-transparent text-[#f5df98] hover:text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
-                  >
-                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.366.062 2.633.334 3.608 1.308.975.975 1.247 2.242 1.308 3.608.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.062 1.366-.334 2.633-1.308 3.608-.975.975-2.242 1.247-3.608 1.308-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.366-.062-2.633-.334-3.608-1.308-.975-.975-1.247-2.242-1.308-3.608C2.175 15.584 2.163 15.204 2.163 12s.012-3.584.07-4.85c.062-1.366.334-2.633 1.308-3.608.975-.975 2.242-1.247 3.608-1.308C8.416 2.175 8.796 2.163 12 2.163zm0 1.802c-3.149 0-3.522.012-4.765.069-1.08.05-1.666.23-2.057.382-.517.2-.886.44-1.273.828-.388.387-.627.756-.828 1.273-.152.39-.332.977-.382 2.057-.057 1.243-.069 1.616-.069 4.765s.012 3.522.069 4.765c.05 1.08.23 1.666.382 2.057.2.517.44.886.828 1.273.387.388.756.627 1.273.828.39.152.977.332 2.057.382 1.243.057 1.616.069 4.765.069s3.522-.012 4.765-.069c1.08-.05 1.666-.23 2.057-.382.517-.2.886-.44 1.273-.828.388-.387.627-.756.828-1.273.152-.39.332-.977.382-2.057.057-1.243.069-1.616.069-4.765s-.012-3.522-.069-4.765c-.05-1.08-.23-1.666-.382-2.057-.2-.517-.44-.886-.828-1.273a3.43 3.43 0 0 0-1.273-.828c-.39-.152-.977-.332-2.057-.382-1.243-.057-1.616-.069-4.765-.069zm0 3.063a4.972 4.972 0 1 1 0 9.944 4.972 4.972 0 0 1 0-9.944zm0 8.142a3.17 3.17 0 1 0 0-6.34 3.17 3.17 0 0 0 0 6.34zm6.332-8.338a1.162 1.162 0 1 1-2.324 0 1.162 1.162 0 0 1 2.324 0z" />
-                    </svg>
-                  </a>
-
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="WhatsApp"
-                    title="WhatsApp"
-                    className="w-9 h-9 rounded-full bg-white/10 hover:bg-[#25D366] border border-[#ebb834]/45 hover:border-[#25D366] text-[#f5df98] hover:text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
-                  >
-                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.14c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.37c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.15.16-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.43.06-.66.31-.22.25-.86.84-.86 2.05s.88 2.38 1 2.54c.12.17 1.73 2.64 4.19 3.7.59.25 1.04.4 1.4.52.59.18 1.12.16 1.54.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.29z" />
-                    </svg>
-                  </a>
-                </div>
               </div>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[13px] text-white/75">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[13px] text-white/75 text-center sm:text-left">
             <p>{copyrightText}</p>
-            <p className="font-english text-[11.5px] tracking-wider uppercase text-white/60">
-              EASY LEARN QURAN BANGLADESH · EST 2020
+            <p className="font-english text-[12px] text-white/70">
+              Easy Learn Quran Bangladesh · Est. 2020
             </p>
           </div>
         </div>
@@ -2046,7 +2413,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           onClick={() => setDetailCourse(null)}
         >
           <div
-            className="animate-modal-in bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 border border-emerald-900/15 border-t-[4px] border-t-[#ebb834] shadow-xl relative"
+            className="animate-modal-in bg-white rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto my-auto p-6 sm:p-7 border border-emerald-900/15 border-t-[4px] border-t-[#ebb834] shadow-xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button

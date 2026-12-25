@@ -1,10 +1,19 @@
 import React, { useEffect } from 'react';
-import type { Course, FaqItem, Language, SiteSettings } from '../types';
+import type {
+  Article,
+  Course,
+  FaqItem,
+  FeePackage,
+  Language,
+  SiteSettings,
+} from '../types';
 
 interface SeoHeadProps {
   lang: Language;
   siteSettings: SiteSettings;
   courses: Course[];
+  packages?: FeePackage[];
+  articles?: Article[];
   faqs: FaqItem[];
 }
 
@@ -22,9 +31,9 @@ const SEO_META: Record<
   bn: {
     title: 'সহজ কুরআন শিক্ষা বাংলাদেশ | Easy Learn Quran Bangladesh',
     description:
-      'ঘরে বসেই সহিহ তাজবীদসহ কুরআন শিখুন। ১-টু-১ লাইভ ক্লাস, নূরানী কায়দা, নাজেরা, হিফজ ও বোনদের পৃথক ব্যাচ—দেশ ও প্রবাসের শিক্ষার্থীদের বিশ্বস্ত একাডেমি।',
+      'ঘরে বসেই সহিহ তাজবীদসহ কুরআন শিখুন। ১-টু-১ লাইভ ক্লাস, নূরানী কায়দা, নাজেরা, হিফজ ও বোনদের পৃথক ব্যাচ—দেশ ও প্রবাসের বিশ্বস্ত অনলাইন কুরআন একাডেমি।',
     locale: 'bn_BD',
-    imageAlt: 'সহজ কুরআন শিক্ষা বাংলাদেশ — Easy Learn Quran Bangladesh লোগো',
+    imageAlt: 'সহজ কুরআন শিক্ষা বাংলাদেশ — পবিত্র কুরআন ও ১-টু-১ অনলাইন শিক্ষা পরিবেশ',
     orgName: 'সহজ কুরআন শিক্ষা বাংলাদেশ',
     orgAltName: 'Easy Learn Quran Bangladesh',
   },
@@ -33,7 +42,7 @@ const SEO_META: Record<
     description:
       'Learn the Holy Quran online with accurate Tajweed. Private 1-to-1 live classes for Noorani Qaida, Nazera, Hifz, kids, and sisters worldwide.',
     locale: 'en_US',
-    imageAlt: 'Easy Learn Quran Bangladesh official logo',
+    imageAlt: 'Easy Learn Quran Bangladesh — Live 1-to-1 Online Quran Academy',
     orgName: 'Easy Learn Quran Bangladesh',
     orgAltName: 'সহজ কুরআন শিক্ষা বাংলাদেশ',
   },
@@ -42,7 +51,7 @@ const SEO_META: Record<
     description:
       'تعلّم القرآن الكريم والتجويد مباشرة عبر الإنترنت مع معلمين ومعلمات متخصصين بنظام فردي ١-١ للأطفال والإخوة والأخوات حول العالم.',
     locale: 'ar_SA',
-    imageAlt: 'شعار سهل تعليم القرآن بنغلاديش',
+    imageAlt: 'سهل تعليم القرآن بنغلاديش — دروس قرآن مباشرة عبر الإنترنت',
     orgName: 'من السهل تعليم القرآن الكريم بنغلاديش',
     orgAltName: 'Easy Learn Quran Bangladesh',
   },
@@ -64,11 +73,15 @@ function upsertMetaTag(
   tag.setAttribute('content', content);
 }
 
-function upsertCanonicalLink(href: string) {
-  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+function upsertLinkTag(rel: string, href: string, hreflang?: string) {
+  const selector = hreflang
+    ? `link[rel="${rel}"][hreflang="${hreflang}"]`
+    : `link[rel="${rel}"]`;
+  let link = document.head.querySelector<HTMLLinkElement>(selector);
   if (!link) {
     link = document.createElement('link');
-    link.setAttribute('rel', 'canonical');
+    link.setAttribute('rel', rel);
+    if (hreflang) link.setAttribute('hreflang', hreflang);
     document.head.appendChild(link);
   }
   link.setAttribute('href', href);
@@ -80,14 +93,16 @@ function safeHttpsUrl(raw: string | undefined, fallback: string): string {
 }
 
 /**
- * Keeps document title, meta description, OpenGraph/Twitter tags, canonical URL,
- * and Schema.org JSON-LD (EducationalOrganization, WebSite, Course list, FAQPage)
- * synchronized with active language and live Firestore CMS data.
+ * Keeps document title, meta description, OpenGraph/Twitter cards, hreflang/canonical URLs,
+ * and Schema.org JSON-LD (EducationalOrganization, ContactPoint, WebSite, Courses,
+ * OfferCatalog packages, Blog articles, and FAQPage) synced with live CMS data.
  */
 export const SeoHead: React.FC<SeoHeadProps> = ({
   lang,
   siteSettings,
   courses,
+  packages = [],
+  articles = [],
   faqs,
 }) => {
   useEffect(() => {
@@ -95,22 +110,30 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     const origin = 'https://easylearnquranbd.com';
     const canonicalUrl = `${origin}/`;
     const logoUrl = `${origin}/assets/aistudio/logo_5b941c92.png`;
+    const ogBannerUrl = `${origin}/assets/og-banner.jpg`;
 
     document.title = meta.title;
     upsertMetaTag('name', 'description', meta.description);
-    upsertCanonicalLink(canonicalUrl);
+    upsertLinkTag('canonical', canonicalUrl);
+    upsertLinkTag('alternate', canonicalUrl, 'bn');
+    upsertLinkTag('alternate', canonicalUrl, 'en');
+    upsertLinkTag('alternate', canonicalUrl, 'ar');
+    upsertLinkTag('alternate', canonicalUrl, 'x-default');
 
     upsertMetaTag('property', 'og:url', canonicalUrl);
     upsertMetaTag('property', 'og:title', meta.title);
     upsertMetaTag('property', 'og:description', meta.description);
     upsertMetaTag('property', 'og:site_name', meta.orgName);
     upsertMetaTag('property', 'og:locale', meta.locale);
-    upsertMetaTag('property', 'og:image', logoUrl);
+    upsertMetaTag('property', 'og:image', ogBannerUrl);
+    upsertMetaTag('property', 'og:image:secure_url', ogBannerUrl);
+    upsertMetaTag('property', 'og:image:type', 'image/jpeg');
     upsertMetaTag('property', 'og:image:alt', meta.imageAlt);
 
+    upsertMetaTag('name', 'twitter:url', canonicalUrl);
     upsertMetaTag('name', 'twitter:title', meta.title);
     upsertMetaTag('name', 'twitter:description', meta.description);
-    upsertMetaTag('name', 'twitter:image', logoUrl);
+    upsertMetaTag('name', 'twitter:image', ogBannerUrl);
     upsertMetaTag('name', 'twitter:image:alt', meta.imageAlt);
 
     const facebookUrl = safeHttpsUrl(
@@ -140,6 +163,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         alternateName: meta.orgAltName,
         url: canonicalUrl,
         logo: logoUrl,
+        image: ogBannerUrl,
         description: meta.description,
         foundingDate: '2020',
         founder: {
@@ -150,6 +174,30 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         },
         email,
         telephone: phone,
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            telephone: phone,
+            email,
+            contactType: 'customer support',
+            areaServed: 'Worldwide',
+            availableLanguage: ['Bengali', 'English', 'Arabic'],
+            hoursAvailable: {
+              '@type': 'OpeningHoursSpecification',
+              dayOfWeek: [
+                'Saturday',
+                'Sunday',
+                'Monday',
+                'Tuesday',
+                'Wednesday',
+                'Thursday',
+                'Friday',
+              ],
+              opens: '00:00',
+              closes: '23:59',
+            },
+          },
+        ],
         areaServed: 'Worldwide',
         availableLanguage: ['Bengali', 'English', 'Arabic'],
         address: {
@@ -157,22 +205,6 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
           addressLocality: 'Dhaka',
           addressCountry: 'BD',
         },
-        openingHoursSpecification: [
-          {
-            '@type': 'OpeningHoursSpecification',
-            dayOfWeek: [
-              'Saturday',
-              'Sunday',
-              'Monday',
-              'Tuesday',
-              'Wednesday',
-              'Thursday',
-              'Friday',
-            ],
-            opens: '00:00',
-            closes: '23:59',
-          },
-        ],
         sameAs: [facebookUrl, instagramUrl],
       },
       {
@@ -191,7 +223,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       graph.push({
         '@type': 'ItemList',
         name: lang === 'en' ? 'Online Quran Courses' : 'অনলাইন কুরআন কোর্সসমূহ',
-        itemListElement: courses.slice(0, 10).map((course, idx) => ({
+        itemListElement: courses.slice(0, 12).map((course, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
           item: {
@@ -212,6 +244,44 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
               courseMode: 'online',
             },
           },
+        })),
+      });
+    }
+
+    if (packages.length > 0) {
+      graph.push({
+        '@type': 'OfferCatalog',
+        name: lang === 'en' ? 'Study Packages & Trial Class' : 'পড়াশোনার প্যাকেজ ও ট্রায়াল ক্লাস',
+        url: `${canonicalUrl}#packages`,
+        itemListElement: packages.slice(0, 8).map((pkg) => ({
+          '@type': 'Offer',
+          name: lang === 'en' ? pkg.titleEn : pkg.titleBn,
+          description:
+            lang === 'en'
+              ? pkg.subtitleEn || pkg.classesPerWeekEn
+              : pkg.subtitleBn || pkg.classesPerWeekBn,
+          availability: 'https://schema.org/InStock',
+          seller: { '@id': `${origin}/#organization` },
+        })),
+      });
+    }
+
+    if (articles.length > 0) {
+      graph.push({
+        '@type': 'Blog',
+        name: lang === 'en' ? 'Islamic Resources & Tajweed Guides' : 'ব্লগ ও ইসলামিক শিক্ষাসামগ্রী',
+        url: `${canonicalUrl}#resources`,
+        publisher: { '@id': `${origin}/#organization` },
+        blogPost: articles.slice(0, 8).map((art) => ({
+          '@type': 'BlogPosting',
+          headline: lang === 'en' ? art.titleEn : art.titleBn,
+          description: lang === 'en' ? art.excerptEn : art.excerptBn,
+          inLanguage: lang === 'en' ? 'en' : lang === 'ar' ? 'ar' : 'bn',
+          author: {
+            '@type': 'Organization',
+            name: (lang === 'en' ? art.authorEn : art.authorBn) || meta.orgName,
+          },
+          publisher: { '@id': `${origin}/#organization` },
         })),
       });
     }
@@ -242,7 +312,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       '@context': 'https://schema.org',
       '@graph': graph,
     });
-  }, [lang, siteSettings, courses, faqs]);
+  }, [lang, siteSettings, courses, packages, articles, faqs]);
 
   return null;
 };
