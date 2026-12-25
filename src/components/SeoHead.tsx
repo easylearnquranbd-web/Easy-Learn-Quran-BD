@@ -107,7 +107,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 }) => {
   useEffect(() => {
     const meta = SEO_META[lang] || SEO_META.bn;
-    const origin = 'https://easylearnquranbd.com';
+    const origin = 'https://www.easylearnquranbd.com';
     const canonicalUrl = `${origin}/`;
     const logoUrl = `${origin}/assets/aistudio/logo_5b941c92.png`;
     const ogBannerUrl = `${origin}/assets/og-banner.jpg`;
@@ -115,10 +115,6 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     document.title = meta.title;
     upsertMetaTag('name', 'description', meta.description);
     upsertLinkTag('canonical', canonicalUrl);
-    upsertLinkTag('alternate', canonicalUrl, 'bn');
-    upsertLinkTag('alternate', canonicalUrl, 'en');
-    upsertLinkTag('alternate', canonicalUrl, 'ar');
-    upsertLinkTag('alternate', canonicalUrl, 'x-default');
 
     upsertMetaTag('property', 'og:url', canonicalUrl);
     upsertMetaTag('property', 'og:title', meta.title);

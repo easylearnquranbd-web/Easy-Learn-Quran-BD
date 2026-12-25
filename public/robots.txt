@@ -1,4 +1,7 @@
+User-agent: Googlebot
+Allow: /
+
 User-agent: *
 Allow: /
 
-Sitemap: https://easylearnquranbd.com/sitemap.xml
+Sitemap: https://www.easylearnquranbd.com/sitemap.xml
