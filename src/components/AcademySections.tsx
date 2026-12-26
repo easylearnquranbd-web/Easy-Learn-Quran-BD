@@ -66,7 +66,9 @@ import {
 } from './AcademyExtras';
 import { UnifiedBookingFormSection } from './UnifiedBookingFormSection';
 import { Reveal } from './Reveal';
-import courseQuranDeskImg from '../assets/images/course_quran_desk_1798101342170.jpg';
+const courseQuranDeskImg = '/assets/optimized/course-quran-desk-960.webp';
+const courseQuranDeskSrcSet =
+  '/assets/optimized/course-quran-desk-640.webp 640w, /assets/optimized/course-quran-desk-960.webp 960w';
 
 interface AcademySectionsProps {
   lang: Language;
@@ -297,6 +299,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
               <div className="group relative w-full rounded-2xl overflow-hidden border-2 border-[#ebb834]/45 bg-[#024523] min-h-[300px] shadow-[0_16px_36px_-14px_rgba(2,69,35,0.28)]">
                 <img
                   src={courseQuranDeskImg}
+                  srcSet={courseQuranDeskSrcSet}
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  width={960}
+                  height={716}
                   alt="সহজ কুরআন শিক্ষা বাংলাদেশ পড়াশোনার পরিবেশ"
                   loading="lazy"
                   decoding="async"

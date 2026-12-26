@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, sendEmailVerification, signOut } from 'firebase/auth';
 import {
   collection,
@@ -54,21 +54,44 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { PageBanner } from './components/PageBanner';
 import { HomePage } from './components/HomePage';
-import { CourseDetailPage } from './components/CourseDetailPage';
-import { BlogArticlePage } from './components/BlogArticlePage';
-import { PolicyPage } from './components/PolicyPage';
-import { AcademySections } from './components/AcademySections';
-import { TrustSections } from './components/TrustSections';
-import {
-  ArticleReaderModal,
-  GalleryLightboxModal,
-  PolicyReaderModal,
-} from './components/AcademyExtras';
-import { LiveClassroomModal } from './components/LiveClassroomModal';
-import { AuthModal } from './components/AuthModal';
-import { PortalModal } from './components/PortalModal';
 import { SeoHead } from './components/SeoHead';
-import { NotFoundView } from './components/NotFoundView';
+
+const CourseDetailPage = lazy(() =>
+  import('./components/CourseDetailPage').then((m) => ({ default: m.CourseDetailPage }))
+);
+const BlogArticlePage = lazy(() =>
+  import('./components/BlogArticlePage').then((m) => ({ default: m.BlogArticlePage }))
+);
+const PolicyPage = lazy(() =>
+  import('./components/PolicyPage').then((m) => ({ default: m.PolicyPage }))
+);
+const AcademySections = lazy(() =>
+  import('./components/AcademySections').then((m) => ({ default: m.AcademySections }))
+);
+const TrustSections = lazy(() =>
+  import('./components/TrustSections').then((m) => ({ default: m.TrustSections }))
+);
+const ArticleReaderModal = lazy(() =>
+  import('./components/AcademyExtras').then((m) => ({ default: m.ArticleReaderModal }))
+);
+const GalleryLightboxModal = lazy(() =>
+  import('./components/AcademyExtras').then((m) => ({ default: m.GalleryLightboxModal }))
+);
+const PolicyReaderModal = lazy(() =>
+  import('./components/AcademyExtras').then((m) => ({ default: m.PolicyReaderModal }))
+);
+const LiveClassroomModal = lazy(() =>
+  import('./components/LiveClassroomModal').then((m) => ({ default: m.LiveClassroomModal }))
+);
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const PortalModal = lazy(() =>
+  import('./components/PortalModal').then((m) => ({ default: m.PortalModal }))
+);
+const NotFoundView = lazy(() =>
+  import('./components/NotFoundView').then((m) => ({ default: m.NotFoundView }))
+);
 import {
   getRedirectTarget,
   getRouteByPath,
@@ -866,7 +889,15 @@ function AppContent() {
 
       <main id="main-content" className="flex-1">
         <div key={currentPath} className="animate-page-enter">
-          {renderActivePage()}
+          <Suspense
+            fallback={
+              <div className="min-h-[420px] flex items-center justify-center bg-[#F8FAF7] text-[#064E3B] text-[14.5px] font-semibold">
+                {isEn ? 'Loading...' : 'লোড হচ্ছে...'}
+              </div>
+            }
+          >
+            {renderActivePage()}
+          </Suspense>
         </div>
       </main>
 
@@ -925,81 +956,93 @@ function AppContent() {
 
       {/* Interactive Live Classroom Modal */}
       {activeLiveClass && (
-        <LiveClassroomModal
-          liveClass={activeLiveClass}
-          lang={lang}
-          user={user}
-          onOpenAuth={() => handleOpenAuth('student')}
-          onClose={() => setActiveLiveClass(null)}
-        />
+        <Suspense fallback={null}>
+          <LiveClassroomModal
+            liveClass={activeLiveClass}
+            lang={lang}
+            user={user}
+            onOpenAuth={() => handleOpenAuth('student')}
+            onClose={() => setActiveLiveClass(null)}
+          />
+        </Suspense>
       )}
 
       {/* Unified Student & Admin Authentication Modal */}
       {authModalOpen && (
-        <AuthModal
-          lang={lang}
-          initialMode={authInitialMode}
-          onClose={() => setAuthModalOpen(false)}
-          onSuccess={(mode) => {
-            setPortalInitialTab(mode);
-            setPortalOpen(true);
-          }}
-          onGoToAdmission={() => navigateToPath('/admission/')}
-        />
+        <Suspense fallback={null}>
+          <AuthModal
+            lang={lang}
+            initialMode={authInitialMode}
+            onClose={() => setAuthModalOpen(false)}
+            onSuccess={(mode) => {
+              setPortalInitialTab(mode);
+              setPortalOpen(true);
+            }}
+            onGoToAdmission={() => navigateToPath('/admission/')}
+          />
+        </Suspense>
       )}
 
       {/* Reader Modals */}
       {activeArticle && (
-        <ArticleReaderModal
-          article={activeArticle}
-          lang={lang}
-          onClose={() => setActiveArticle(null)}
-        />
+        <Suspense fallback={null}>
+          <ArticleReaderModal
+            article={activeArticle}
+            lang={lang}
+            onClose={() => setActiveArticle(null)}
+          />
+        </Suspense>
       )}
 
       {activeGalleryItem && (
-        <GalleryLightboxModal
-          item={activeGalleryItem}
-          lang={lang}
-          onClose={() => setActiveGalleryItem(null)}
-        />
+        <Suspense fallback={null}>
+          <GalleryLightboxModal
+            item={activeGalleryItem}
+            lang={lang}
+            onClose={() => setActiveGalleryItem(null)}
+          />
+        </Suspense>
       )}
 
       {activePolicySlug && (
-        <PolicyReaderModal
-          policies={policies}
-          activeSlug={activePolicySlug}
-          onSelectSlug={(slug) => setActivePolicySlug(slug)}
-          lang={lang}
-          onClose={() => setActivePolicySlug(null)}
-        />
+        <Suspense fallback={null}>
+          <PolicyReaderModal
+            policies={policies}
+            activeSlug={activePolicySlug}
+            onSelectSlug={(slug) => setActivePolicySlug(slug)}
+            lang={lang}
+            onClose={() => setActivePolicySlug(null)}
+          />
+        </Suspense>
       )}
 
       {/* Student Portal & Full CMS Admin Dashboard */}
       {portalOpen && user && (
-        <PortalModal
-          initialTab={portalInitialTab}
-          lang={lang}
-          user={user}
-          isAdmin={isAdmin}
-          courses={courses}
-          liveClasses={liveClasses}
-          notices={notices}
-          teachers={teachers}
-          testimonials={testimonials}
-          faqs={faqs}
-          packages={packages}
-          articles={articles}
-          gallery={gallery}
-          policies={policies}
-          siteSettings={siteSettings}
-          onRefreshPublicData={fetchPublicData}
-          onJoinLiveClass={(cls) => {
-            setPortalOpen(false);
-            setActiveLiveClass(cls);
-          }}
-          onClose={() => setPortalOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <PortalModal
+            initialTab={portalInitialTab}
+            lang={lang}
+            user={user}
+            isAdmin={isAdmin}
+            courses={courses}
+            liveClasses={liveClasses}
+            notices={notices}
+            teachers={teachers}
+            testimonials={testimonials}
+            faqs={faqs}
+            packages={packages}
+            articles={articles}
+            gallery={gallery}
+            policies={policies}
+            siteSettings={siteSettings}
+            onRefreshPublicData={fetchPublicData}
+            onJoinLiveClass={(cls) => {
+              setPortalOpen(false);
+              setActiveLiveClass(cls);
+            }}
+            onClose={() => setPortalOpen(false)}
+          />
+        </Suspense>
       )}
 
       {showScrollTop && (

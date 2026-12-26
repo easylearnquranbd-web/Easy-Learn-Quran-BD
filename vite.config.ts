@@ -34,20 +34,6 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs still resolve in production builds.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) return;
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
       // Generates unique static SEO HTML pages for all 31 canonical routes,
       // writes dist/404.html and dist/sitemap.xml, enforces HTTP 301 redirects
       // (legacy slugs + non-trailing-slash -> trailing-slash), and returns real HTTP 404s.
@@ -221,6 +207,31 @@ export default defineConfig(() => {
     ],
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('firebase/firestore') || id.includes('@firebase/firestore')) {
+              return 'vendor-firestore';
+            }
+            if (id.includes('firebase/auth') || id.includes('@firebase/auth')) {
+              return 'vendor-auth';
+            }
+            if (id.includes('firebase') || id.includes('@firebase')) {
+              return 'vendor-firebase';
+            }
+            if (id.includes('lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('react-dom') || id.includes('/react/')) {
+              return 'vendor-react';
+            }
+            return undefined;
+          },
+        },
+      },
     },
     resolve: {
       dedupe: ['react', 'react-dom'],

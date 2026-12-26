@@ -371,7 +371,6 @@
   opacity: 0;
   transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .reveal-up {
@@ -473,6 +472,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   .ticker-track,
   .islamic-gold-stripe,
   .animate-hero-zoom,

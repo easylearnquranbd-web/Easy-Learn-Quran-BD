@@ -1,6 +1,7 @@
 import type { Language } from './types';
-import heroMosqueImg from './assets/images/hero_quran_mosque_1798101340883.jpg';
-import heroStudyImg from './assets/images/hero_quran_study_slide_1798101340623.jpg';
+
+const heroMosqueImg = '/assets/optimized/hero-mosque-1376.webp';
+const heroStudyImg = '/assets/optimized/hero-study-1376.webp';
 
 export const TRANSLATIONS: Record<
   Language,

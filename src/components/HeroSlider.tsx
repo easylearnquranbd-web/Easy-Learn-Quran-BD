@@ -16,6 +16,13 @@ interface HeroSliderProps {
   onSecondaryAction: (slideIndex: number) => void;
 }
 
+const HERO_SRCSET_MAP: Record<string, string> = {
+  '/assets/optimized/hero-mosque-1376.webp':
+    '/assets/optimized/hero-mosque-640.webp 640w, /assets/optimized/hero-mosque-1024.webp 1024w, /assets/optimized/hero-mosque-1376.webp 1376w',
+  '/assets/optimized/hero-study-1376.webp':
+    '/assets/optimized/hero-study-640.webp 640w, /assets/optimized/hero-study-1024.webp 1024w, /assets/optimized/hero-study-1376.webp 1376w',
+};
+
 export const HeroSlider: React.FC<HeroSliderProps> = ({
   lang,
   siteSettings,
@@ -47,6 +54,18 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   });
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [loadSecondarySlides, setLoadSecondarySlides] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLoadSecondarySlides(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (activeIndex > 0 && !loadSecondarySlides) {
+      setLoadSecondarySlides(true);
+    }
+  }, [activeIndex, loadSecondarySlides]);
 
   useEffect(() => {
     if (isPaused) return;
@@ -84,17 +103,23 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           }`}
           aria-hidden={idx !== activeIndex}
         >
-          <img
-            src={slide.image}
-            alt={`${slide.title1}${slide.title2}`.trim()}
-            loading={idx === 0 ? 'eager' : 'lazy'}
-            decoding="async"
-            fetchPriority={idx === 0 ? 'high' : 'low'}
-            referrerPolicy="no-referrer"
-            className={`w-full h-full object-cover object-center md:object-right ${
-              idx === activeIndex ? 'animate-hero-zoom' : ''
-            }`}
-          />
+          {(idx === 0 || loadSecondarySlides || idx === activeIndex) && (
+            <img
+              src={slide.image}
+              srcSet={HERO_SRCSET_MAP[slide.image]}
+              sizes="100vw"
+              width={1376}
+              height={768}
+              alt={`${slide.title1}${slide.title2}`.trim()}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              decoding={idx === 0 ? 'sync' : 'async'}
+              fetchPriority={idx === 0 ? 'high' : 'low'}
+              referrerPolicy="no-referrer"
+              className={`w-full h-full object-cover object-center md:object-right ${
+                idx === activeIndex ? 'animate-hero-zoom' : ''
+              }`}
+            />
+          )}
           {/* Deep Islamic emerald gradient scrim + subtle geometric lattice */}
           <div className="absolute inset-0 bg-gradient-to-r from-[#07291F] via-[#0B3D2E]/88 md:via-[#064E3B]/74 to-[#0B3D2E]/22" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#052119]/72 via-transparent to-[#07291F]/34" />

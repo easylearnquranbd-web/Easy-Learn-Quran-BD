@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   collection,
   doc,
@@ -27,8 +27,11 @@ import {
 } from 'lucide-react';
 import { auth, db } from '../firebase';
 import { AcademyLogo } from './AcademyLogo';
-import { AdminDashboard } from './AdminDashboard';
 import { DAY_LABELS } from '../data/starterContent';
+
+const AdminDashboard = lazy(() =>
+  import('./AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
 import type {
   Admission,
   Article,
@@ -214,24 +217,34 @@ export const PortalModal: React.FC<PortalModalProps> = ({
   // Route verified Admins straight to the Executive CMS Admin Dashboard
   if (isAdmin && !viewAsStudent) {
     return (
-      <AdminDashboard
-        lang={lang}
-        user={user}
-        courses={courses}
-        liveClasses={liveClasses}
-        notices={notices}
-        teachers={teachers}
-        testimonials={testimonials}
-        faqs={faqs}
-        packages={packages}
-        articles={articles}
-        gallery={gallery}
-        policies={policies}
-        siteSettings={siteSettings}
-        onRefreshPublicData={onRefreshPublicData}
-        onSwitchToStudentView={() => setViewAsStudent(true)}
-        onClose={onClose}
-      />
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 z-50 bg-[#0B3D2E]/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl px-7 py-5 shadow-xl text-[14.5px] font-bold text-[#064E3B]">
+              {isEn ? 'Loading Admin Console...' : 'এডমিন ড্যাশবোর্ড লোড হচ্ছে...'}
+            </div>
+          </div>
+        }
+      >
+        <AdminDashboard
+          lang={lang}
+          user={user}
+          courses={courses}
+          liveClasses={liveClasses}
+          notices={notices}
+          teachers={teachers}
+          testimonials={testimonials}
+          faqs={faqs}
+          packages={packages}
+          articles={articles}
+          gallery={gallery}
+          policies={policies}
+          siteSettings={siteSettings}
+          onRefreshPublicData={onRefreshPublicData}
+          onSwitchToStudentView={() => setViewAsStudent(true)}
+          onClose={onClose}
+        />
+      </Suspense>
     );
   }
 

@@ -27,6 +27,7 @@ import { db } from '../firebase';
 import { getArticleHref } from '../seo/routes';
 import { mergeWithFlagshipArticles } from '../data/articleMeta';
 import { Reveal } from './Reveal';
+import { getResponsiveGalleryImage } from '../utils/image';
 import {
   EMAIL_REGEX,
   FIELD_LIMITS,
@@ -1149,21 +1150,31 @@ export const GallerySection: React.FC<GallerySectionProps> = ({
                 className="card-islamic-hover group h-full w-full text-left bg-white rounded-2xl overflow-hidden border border-emerald-900/12 shadow-xs flex flex-col cursor-pointer"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#023b1e]">
-                  <img
-                    src={getSafeMediaUrl(item.imageUrl)}
-                    alt={isEn ? item.titleEn : item.titleBn}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (!img.dataset.fallback) {
-                        img.dataset.fallback = '1';
-                        img.src = '/assets/og-banner.jpg';
-                      }
-                    }}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
+                  {(() => {
+                    const imgData = getResponsiveGalleryImage(getSafeMediaUrl(item.imageUrl));
+                    return (
+                      <img
+                        src={imgData.src}
+                        srcSet={imgData.srcSet}
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        width={1024}
+                        height={640}
+                        alt={isEn ? item.titleEn : item.titleBn}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallback) {
+                            img.dataset.fallback = '1';
+                            img.srcset = '';
+                            img.src = '/assets/og-banner.jpg';
+                          }
+                        }}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    );
+                  })()}
                   {item.mediaType === 'video' && (
                     <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                       <span className="w-12 h-12 rounded-full bg-[#ebb834] text-[#102319] flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110">
@@ -1539,20 +1550,30 @@ export const GalleryLightboxModal: React.FC<{
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative bg-[#012211] max-h-[65vh] overflow-hidden flex items-center justify-center">
-          <img
-            src={getSafeMediaUrl(item.imageUrl)}
-            alt={isEn ? item.titleEn : item.titleBn}
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              const img = e.currentTarget;
-              if (!img.dataset.fallback) {
-                img.dataset.fallback = '1';
-                img.src = '/assets/og-banner.jpg';
-              }
-            }}
-            className="w-full max-h-[65vh] object-contain"
-          />
+          {(() => {
+            const imgData = getResponsiveGalleryImage(getSafeMediaUrl(item.imageUrl));
+            return (
+              <img
+                src={imgData.src}
+                srcSet={imgData.srcSet}
+                sizes="(max-width: 768px) 100vw, 768px"
+                width={1024}
+                height={640}
+                alt={isEn ? item.titleEn : item.titleBn}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.srcset = '';
+                    img.src = '/assets/og-banner.jpg';
+                  }
+                }}
+                className="w-full max-h-[65vh] object-contain"
+              />
+            );
+          })()}
           <button
             type="button"
             onClick={onClose}

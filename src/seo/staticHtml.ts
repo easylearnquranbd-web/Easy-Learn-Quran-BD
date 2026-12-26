@@ -246,7 +246,13 @@ export function injectRouteSeoHtml(templateHtml: string, route: PublicRouteDef):
     /<script\s+type="application\/ld\+json"\s+id="academy-jsonld">[\s\S]*?<\/script>/,
     `<script type="application/ld+json" id="academy-jsonld">\n${jsonLdStr}\n    </script>`
   );
-  html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, buildNoscriptBlock(route));
+  if (route.kind !== 'home') {
+    html = html.replace(
+      /\s*<link\s+rel="preload"\s+as="image"\s+type="image\/webp"[^>]*hero-mosque[^>]*\/>/,
+      ''
+    );
+  }
+  html = html.replace(/<noscript>\s*<main>[\s\S]*?<\/main>\s*<\/noscript>/, buildNoscriptBlock(route));
   return html;
 }
 
@@ -283,7 +289,11 @@ export function build404Html(templateHtml: string): string {
     ''
   );
   html = html.replace(
-    /<noscript>[\s\S]*?<\/noscript>/,
+    /\s*<link\s+rel="preload"\s+as="image"\s+type="image\/webp"[^>]*hero-mosque[^>]*\/>/,
+    ''
+  );
+  html = html.replace(
+    /<noscript>\s*<main>[\s\S]*?<\/main>\s*<\/noscript>/,
     `<noscript>
       <main>
         <h1>404 — পৃষ্ঠাটি পাওয়া যায়নি | Page Not Found</h1>

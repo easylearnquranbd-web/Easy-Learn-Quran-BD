@@ -54,10 +54,34 @@
 
     <link rel="icon" type="image/png" href="/assets/header-favicon.png" />
     <link rel="apple-touch-icon" href="/assets/header-favicon.png" />
-    <link rel="preload" as="image" href="/assets/og-banner.jpg" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/assets/optimized/hero-mosque-1024.webp"
+      imagesrcset="/assets/optimized/hero-mosque-640.webp 640w, /assets/optimized/hero-mosque-1024.webp 1024w, /assets/optimized/hero-mosque-1376.webp 1376w"
+      imagesizes="100vw"
+      fetchpriority="high"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <!-- Base Schema.org Structured Data (synced dynamically on client with live settings, courses, packages, blog & FAQs) -->
     <script type="application/ld+json" id="academy-jsonld">

@@ -31,6 +31,7 @@ import type {
   Teacher,
   Testimonial,
 } from '../types';
+import { getResponsiveGalleryImage } from '../utils/image';
 import { HeroSlider } from './HeroSlider';
 import { Reveal } from './Reveal';
 
@@ -557,12 +558,22 @@ export const HomePage: React.FC<HomePageProps> = ({
                   className="group rounded-2xl overflow-hidden border border-emerald-900/12 bg-[#f8fbf8] text-left cursor-pointer"
                 >
                   <div className="aspect-[16/10] overflow-hidden bg-emerald-950/5">
-                    <img
-                      src={item.imageUrl}
-                      alt={isEn ? item.titleEn : item.titleBn}
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+                    {(() => {
+                      const imgData = getResponsiveGalleryImage(item.imageUrl);
+                      return (
+                        <img
+                          src={imgData.src}
+                          srcSet={imgData.srcSet}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          width={1024}
+                          height={640}
+                          alt={isEn ? item.titleEn : item.titleBn}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      );
+                    })()}
                   </div>
                   <div className="p-4">
                     <p className="text-[14.5px] font-bold text-[#102319] group-hover:text-[#036635]">

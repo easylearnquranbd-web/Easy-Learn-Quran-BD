@@ -241,16 +241,23 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center justify-center md:justify-start text-left group min-w-0 max-w-full"
             aria-label={t.brandTitle}
           >
-            <img
-              src="/assets/aistudio/Easy_Learn_Quran_BD_logo__1__d2c8d0c5.png"
-              alt="সহজ কুরআন শিক্ষা বাংলাদেশ — Easy Learn Quran Bangladesh"
-              width={1400}
-              height={210}
-              decoding="async"
-              fetchPriority="high"
-              referrerPolicy="no-referrer"
-              className="block w-full max-w-[350px] sm:max-w-[460px] md:max-w-[420px] lg:max-w-[540px] xl:max-w-[600px] h-auto object-contain select-none mix-blend-multiply transition-opacity duration-200 group-hover:opacity-95"
-            />
+            <picture className="block max-w-full">
+              <source
+                type="image/webp"
+                srcSet="/assets/optimized/academy-logo-700.webp 700w, /assets/optimized/academy-logo-1400.webp 1400w"
+                sizes="(max-width: 640px) 350px, (max-width: 1024px) 460px, 600px"
+              />
+              <img
+                src="/assets/aistudio/Easy_Learn_Quran_BD_logo__1__d2c8d0c5.png"
+                alt="সহজ কুরআন শিক্ষা বাংলাদেশ — Easy Learn Quran Bangladesh"
+                width={1400}
+                height={210}
+                decoding="async"
+                fetchPriority="high"
+                referrerPolicy="no-referrer"
+                className="block w-full max-w-[350px] sm:max-w-[460px] md:max-w-[420px] lg:max-w-[540px] xl:max-w-[600px] h-auto object-contain select-none mix-blend-multiply transition-opacity duration-200 group-hover:opacity-95"
+              />
+            </picture>
           </a>
 
           <div className="grid grid-cols-2 md:flex items-center gap-2 sm:gap-2.5 lg:gap-3 w-full md:w-auto shrink-0 md:self-center">
