@@ -1569,62 +1569,92 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
               ) : (
                 <form onSubmit={handleContactSubmit} className="space-y-4">
                   <div className="grid sm:grid-cols-2 gap-4">
-                    <input
-                      type="text"
-                      required
-                      maxLength={FIELD_LIMITS.displayName}
-                      value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
-                      placeholder={lang === 'en' ? 'Your Name *' : 'আপনার নাম *'}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                    />
-                    <input
-                      type="email"
-                      required
-                      maxLength={FIELD_LIMITS.email}
-                      value={contactEmail}
-                      onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder={lang === 'en' ? 'Email Address *' : 'ইমেইল ঠিকানা *'}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                    />
+                    <div>
+                      <label htmlFor="contact-name" className="sr-only">
+                        {lang === 'en' ? 'Your Name' : 'আপনার নাম'}
+                      </label>
+                      <input
+                        id="contact-name"
+                        type="text"
+                        required
+                        maxLength={FIELD_LIMITS.displayName}
+                        value={contactName}
+                        onChange={(e) => setContactName(e.target.value)}
+                        placeholder={lang === 'en' ? 'Your Name *' : 'আপনার নাম *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-email" className="sr-only">
+                        {lang === 'en' ? 'Email Address' : 'ইমেইল ঠিকানা'}
+                      </label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        required
+                        maxLength={FIELD_LIMITS.email}
+                        value={contactEmail}
+                        onChange={(e) => setContactEmail(e.target.value)}
+                        placeholder={lang === 'en' ? 'Email Address *' : 'ইমেইল ঠিকানা *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                      />
+                    </div>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
-                    <input
-                      type="tel"
-                      maxLength={FIELD_LIMITS.phone}
-                      value={contactPhone}
-                      onChange={(e) => setContactPhone(e.target.value)}
+                    <div>
+                      <label htmlFor="contact-phone" className="sr-only">
+                        {lang === 'en' ? 'WhatsApp / Mobile (Optional)' : 'হোয়াটসঅ্যাপ / মোবাইল (ঐচ্ছিক)'}
+                      </label>
+                      <input
+                        id="contact-phone"
+                        type="tel"
+                        maxLength={FIELD_LIMITS.phone}
+                        value={contactPhone}
+                        onChange={(e) => setContactPhone(e.target.value)}
+                        placeholder={
+                          lang === 'en'
+                            ? 'WhatsApp / Mobile (Optional)'
+                            : 'হোয়াটসঅ্যাপ / মোবাইল (ঐচ্ছিক)'
+                        }
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-subject" className="sr-only">
+                        {lang === 'en' ? 'Subject (Optional)' : 'বিষয় (ঐচ্ছিক)'}
+                      </label>
+                      <input
+                        id="contact-subject"
+                        type="text"
+                        maxLength={FIELD_LIMITS.title}
+                        value={contactSubject}
+                        onChange={(e) => setContactSubject(e.target.value)}
+                        placeholder={
+                          lang === 'en'
+                            ? 'Subject (Optional)'
+                            : 'বিষয় (ঐচ্ছিক)'
+                        }
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="contact-message" className="sr-only">
+                      {lang === 'en' ? 'Write your question or message' : 'আপনার প্রশ্ন বা বার্তা লিখুন'}
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      rows={4}
+                      required
+                      maxLength={FIELD_LIMITS.description}
+                      value={contactMessage}
+                      onChange={(e) => setContactMessage(e.target.value)}
                       placeholder={
-                        lang === 'en'
-                          ? 'WhatsApp / Mobile (Optional)'
-                          : 'হোয়াটসঅ্যাপ / মোবাইল (ঐচ্ছিক)'
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                    />
-                    <input
-                      type="text"
-                      maxLength={FIELD_LIMITS.title}
-                      value={contactSubject}
-                      onChange={(e) => setContactSubject(e.target.value)}
-                      placeholder={
-                        lang === 'en'
-                          ? 'Subject (Optional)'
-                          : 'বিষয় (ঐচ্ছিক)'
+                        lang === 'en' ? 'Write your question or message *' : 'আপনার প্রশ্ন বা বার্তা লিখুন *'
                       }
                       className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
                     />
                   </div>
-                  <textarea
-                    rows={4}
-                    required
-                    maxLength={FIELD_LIMITS.description}
-                    value={contactMessage}
-                    onChange={(e) => setContactMessage(e.target.value)}
-                    placeholder={
-                      lang === 'en' ? 'Write your question or message *' : 'আপনার প্রশ্ন বা বার্তা লিখুন *'
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                  />
                   {contactError && (
                     <p className="text-[13px] font-semibold text-[#a80c24]">{contactError}</p>
                   )}

@@ -622,23 +622,27 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
         <div className="grid lg:grid-cols-12 gap-10 items-start">
           <Reveal variant="left" className="lg:col-span-5 space-y-5">
             <p className="text-[13.5px] font-bold text-[#a80c24]">
-              {isEn ? 'Zero Commitment Assessment' : 'বিনামূল্যে ট্রায়াল ক্লাস বুকিং'}
+              {isEn ? '3 Days Free Trial Class' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস'}
             </p>
             <h2 className="text-[28px] sm:text-[34px] font-bold text-[#102319] leading-tight [text-wrap:balance]">
               {isEn
-                ? 'Book a free 1-to-1 trial class before enrolling'
-                : 'ভর্তির আগে একটি ফ্রি ১-টু-১ ট্রায়াল ক্লাস করে দেখুন'}
+                ? 'Book a 3 Days Free Trial Class before enrolling'
+                : 'ভর্তির আগে ৩ দিনের ফ্রি ট্রায়াল ক্লাস করে দেখুন'}
             </h2>
             <p className="text-[15px] text-slate-600 leading-[1.7]">
               {isEn
                 ? 'No login or payment required. Meet your instructor, test audio/video quality, get a recitation level assessment, and choose a convenient schedule.'
-                : 'কোনো লগইন বা ফি ছাড়াই সরাসরি ফ্রি ট্রায়াল ক্লাসের জন্য সময় বুক করুন। শিক্ষক, পাঠদান পদ্ধতি ও সময়সূচি সম্পর্কে নিশ্চিত হয়েই ভর্তি হওয়ার সিদ্ধান্ত নিন।'}
+                : 'কোনো লগইন বা ফি ছাড়াই সরাসরি ৩ দিনের ফ্রি ট্রায়াল ক্লাসের জন্য সময় বুক করুন। শিক্ষক, পাঠদান পদ্ধতি ও সময়সূচি সম্পর্কে নিশ্চিত হয়েই ভর্তি হওয়ার সিদ্ধান্ত নিন।'}
             </p>
 
             <div className="space-y-3 pt-2 text-[14.5px] text-[#1c3527]">
               <p className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-5 h-5 text-[#036635] shrink-0 mt-0.5" />
-                <span>{isEn ? '30-minute private live session' : '৩০ মিনিটের ব্যক্তিগত ১-টু-১ লাইভ ক্লাস'}</span>
+                <span>
+                  {isEn
+                    ? '30-minute private live session per class'
+                    : 'প্রতিটি সেশন ৩০ মিনিটের ব্যক্তিগত ১-টু-১ লাইভ ক্লাস'}
+                </span>
               </p>
               <p className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-5 h-5 text-[#036635] shrink-0 mt-0.5" />
@@ -693,10 +697,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-name" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Student Name *' : 'শিক্ষার্থীর নাম *'}
                       </label>
                       <input
+                        id="legacy-trial-name"
                         type="text"
                         required
                         maxLength={FIELD_LIMITS.displayName}
@@ -706,10 +711,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-guardian" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Parent / Guardian Name' : 'অভিভাবকের নাম (প্রযোজ্য হলে)'}
                       </label>
                       <input
+                        id="legacy-trial-guardian"
                         type="text"
                         maxLength={FIELD_LIMITS.displayName}
                         value={guardianName}
@@ -720,10 +726,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-phone" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'WhatsApp / Mobile *' : 'হোয়াটসঅ্যাপ / মোবাইল নম্বর *'}
                       </label>
                       <input
+                        id="legacy-trial-phone"
                         type="tel"
                         required
                         maxLength={FIELD_LIMITS.phone}
@@ -734,10 +741,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-timezone" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Time Zone' : 'টাইম জোন'}
                       </label>
                       <select
+                        id="legacy-trial-timezone"
                         value={timezone}
                         onChange={(e) => setTimezone(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
@@ -756,10 +764,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
 
                   <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
                     <div className="sm:col-span-2 md:col-span-1">
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-email" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Email Address *' : 'ইমেইল ঠিকানা *'}
                       </label>
                       <input
+                        id="legacy-trial-email"
                         type="email"
                         required
                         maxLength={FIELD_LIMITS.email}
@@ -769,10 +778,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-age" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Age *' : 'বয়স *'}
                       </label>
                       <input
+                        id="legacy-trial-age"
                         type="number"
                         required
                         min={3}
@@ -783,10 +793,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-country" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Country *' : 'দেশ *'}
                       </label>
                       <input
+                        id="legacy-trial-country"
                         type="text"
                         required
                         maxLength={FIELD_LIMITS.country}
@@ -799,10 +810,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
 
                   <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-batch" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Batch *' : 'বিভাগ *'}
                       </label>
                       <select
+                        id="legacy-trial-batch"
                         value={genderBatch}
                         onChange={(e) => setGenderBatch(e.target.value as 'male' | 'female' | 'kids')}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
@@ -813,10 +825,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-course" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Course *' : 'কোর্স *'}
                       </label>
                       <select
+                        id="legacy-trial-course"
                         value={courseId}
                         onChange={(e) => setCourseId(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
@@ -829,10 +842,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                       </select>
                     </div>
                     <div className="sm:col-span-2 md:col-span-1">
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="legacy-trial-time" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Preferred Time *' : 'পছন্দের সময় *'}
                       </label>
                       <input
+                        id="legacy-trial-time"
                         type="text"
                         required
                         maxLength={80}
@@ -844,10 +858,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                    <label htmlFor="legacy-trial-days" className="block text-[13px] font-semibold text-slate-700 mb-1">
                       {isEn ? 'Preferred Class Days' : 'পছন্দের ক্লাসের দিনসমূহ'}
                     </label>
                     <input
+                      id="legacy-trial-days"
                       type="text"
                       maxLength={80}
                       value={preferredDays}
@@ -857,10 +872,11 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                    <label htmlFor="legacy-trial-notes" className="block text-[13px] font-semibold text-slate-700 mb-1">
                       {isEn ? 'Short Note (Optional)' : 'সংক্ষিপ্ত মন্তব্য (ঐচ্ছিক)'}
                     </label>
                     <textarea
+                      id="legacy-trial-notes"
                       rows={2}
                       maxLength={FIELD_LIMITS.notes}
                       value={notes}
@@ -888,7 +904,7 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                     <CalendarCheck className="w-4 h-4" />
                     {submitting
                       ? isEn ? 'Submitting...' : 'জমা হচ্ছে...'
-                      : isEn ? 'Request Free Trial Class' : 'ফ্রি ট্রায়াল ক্লাস বুক করুন'}
+                      : isEn ? 'Book 3 Days Free Trial Class' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন'}
                   </button>
                 </form>
               )}
@@ -1342,10 +1358,11 @@ export const JoinUsSection: React.FC<JoinUsSectionProps> = ({ lang }) => {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="join-full-name" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Full Name *' : 'পূর্ণ নাম *'}
                       </label>
                       <input
+                        id="join-full-name"
                         type="text"
                         required
                         maxLength={FIELD_LIMITS.displayName}
@@ -1355,10 +1372,11 @@ export const JoinUsSection: React.FC<JoinUsSectionProps> = ({ lang }) => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="join-role" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Role Applying For *' : 'আবেদনের ক্ষেত্র *'}
                       </label>
                       <select
+                        id="join-role"
                         value={roleType}
                         onChange={(e) => setRoleType(e.target.value as JoinRole)}
                         className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
@@ -1372,77 +1390,119 @@ export const JoinUsSection: React.FC<JoinUsSectionProps> = ({ lang }) => {
                   </div>
 
                   <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-                    <input
-                      type="email"
-                      required
-                      maxLength={FIELD_LIMITS.email}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={isEn ? 'Email Address *' : 'ইমেইল ঠিকানা *'}
-                      className="sm:col-span-2 md:col-span-1 w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                    />
-                    <input
-                      type="tel"
-                      required
-                      maxLength={FIELD_LIMITS.phone}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder={isEn ? 'WhatsApp / Phone *' : 'হোয়াটসঅ্যাপ / ফোন *'}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px] tabular-nums"
-                    />
-                    <input
-                      type="text"
-                      required
-                      maxLength={FIELD_LIMITS.country}
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      placeholder={isEn ? 'Country *' : 'দেশ *'}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                    />
+                    <div className="sm:col-span-2 md:col-span-1">
+                      <label htmlFor="join-email" className="sr-only">
+                        {isEn ? 'Email Address' : 'ইমেইল ঠিকানা'}
+                      </label>
+                      <input
+                        id="join-email"
+                        type="email"
+                        required
+                        maxLength={FIELD_LIMITS.email}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={isEn ? 'Email Address *' : 'ইমেইল ঠিকানা *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="join-phone" className="sr-only">
+                        {isEn ? 'WhatsApp / Phone' : 'হোয়াটসঅ্যাপ / ফোন'}
+                      </label>
+                      <input
+                        id="join-phone"
+                        type="tel"
+                        required
+                        maxLength={FIELD_LIMITS.phone}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder={isEn ? 'WhatsApp / Phone *' : 'হোয়াটসঅ্যাপ / ফোন *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px] tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="join-country" className="sr-only">
+                        {isEn ? 'Country' : 'দেশ'}
+                      </label>
+                      <input
+                        id="join-country"
+                        type="text"
+                        required
+                        maxLength={FIELD_LIMITS.country}
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        placeholder={isEn ? 'Country *' : 'দেশ *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-                    <input
-                      type="text"
-                      required
-                      maxLength={200}
-                      value={qualification}
-                      onChange={(e) => setQualification(e.target.value)}
-                      placeholder={isEn ? 'Qualification (Hifz/Qari/Alim) *' : 'যোগ্যতা (হাফেজ/দাওরা/কারী) *'}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
-                    />
-                    <input
-                      type="text"
-                      required
-                      maxLength={160}
-                      value={experience}
-                      onChange={(e) => setExperience(e.target.value)}
-                      placeholder={isEn ? 'Experience (e.g. 3+ yrs) *' : 'অভিজ্ঞতা (যেমন: ৩ বছর) *'}
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
-                    />
-                    <input
-                      type="text"
-                      required
-                      maxLength={120}
-                      value={preferredHours}
-                      onChange={(e) => setPreferredHours(e.target.value)}
-                      placeholder={isEn ? 'Available Hours *' : 'সুবিধাজনক সময় *'}
-                      className="sm:col-span-2 md:col-span-1 w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
-                    />
+                    <div>
+                      <label htmlFor="join-qualification" className="sr-only">
+                        {isEn ? 'Qualification (Hifz/Qari/Alim)' : 'যোগ্যতা (হাফেজ/দাওরা/কারী)'}
+                      </label>
+                      <input
+                        id="join-qualification"
+                        type="text"
+                        required
+                        maxLength={200}
+                        value={qualification}
+                        onChange={(e) => setQualification(e.target.value)}
+                        placeholder={isEn ? 'Qualification (Hifz/Qari/Alim) *' : 'যোগ্যতা (হাফেজ/দাওরা/কারী) *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="join-experience" className="sr-only">
+                        {isEn ? 'Experience' : 'অভিজ্ঞতা'}
+                      </label>
+                      <input
+                        id="join-experience"
+                        type="text"
+                        required
+                        maxLength={160}
+                        value={experience}
+                        onChange={(e) => setExperience(e.target.value)}
+                        placeholder={isEn ? 'Experience (e.g. 3+ yrs) *' : 'অভিজ্ঞতা (যেমন: ৩ বছর) *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 md:col-span-1">
+                      <label htmlFor="join-hours" className="sr-only">
+                        {isEn ? 'Available Hours' : 'সুবিধাজনক সময়'}
+                      </label>
+                      <input
+                        id="join-hours"
+                        type="text"
+                        required
+                        maxLength={120}
+                        value={preferredHours}
+                        onChange={(e) => setPreferredHours(e.target.value)}
+                        placeholder={isEn ? 'Available Hours *' : 'সুবিধাজনক সময় *'}
+                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
+                      />
+                    </div>
                   </div>
 
-                  <textarea
-                    rows={3}
-                    maxLength={800}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder={
-                      isEn
-                        ? 'Briefly describe your teaching background or how you would like to contribute...'
-                        : 'আপনার অভিজ্ঞতা বা যেভাবে যুক্ত হতে চান সংক্ষেপে লিখুন...'
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                  />
+                  <div>
+                    <label htmlFor="join-message" className="sr-only">
+                      {isEn ? 'Teaching background or message' : 'অভিজ্ঞতা বা বার্তা'}
+                    </label>
+                    <textarea
+                      id="join-message"
+                      rows={3}
+                      maxLength={800}
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      placeholder={
+                        isEn
+                          ? 'Briefly describe your teaching background or how you would like to contribute...'
+                          : 'আপনার অভিজ্ঞতা বা যেভাবে যুক্ত হতে চান সংক্ষেপে লিখুন...'
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                    />
+                  </div>
 
                   {error && (
                     <p className="text-[13.5px] font-semibold text-[#a80c24]">{error}</p>

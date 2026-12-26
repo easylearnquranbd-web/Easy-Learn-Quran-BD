@@ -269,7 +269,7 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
                   className="btn-gold-shimmer w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E9D8A6] text-[#0B3D2E] font-bold text-[14.5px]"
                 >
                   <CalendarCheck className="w-4 h-4" />
-                  <span>{isEn ? 'Book Free Trial Class' : 'ফ্রি ট্রায়াল ক্লাস বুক করুন'}</span>
+                  <span>{isEn ? 'Book 3 Days Free Trial Class' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন'}</span>
                 </a>
                 <button
                   type="button"

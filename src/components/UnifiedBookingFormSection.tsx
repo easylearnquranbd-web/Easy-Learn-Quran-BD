@@ -416,8 +416,8 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                 <p className="text-[13px] font-semibold text-[#E9D8A6] mb-2">
                   {activeIsTrial
                     ? isEn
-                      ? 'Free Trial & Enrollment'
-                      : 'বিনামূল্যে ট্রায়াল ক্লাস বুকিং'
+                      ? '3 Days Free Trial Class'
+                      : '৩ দিনের ফ্রি ট্রায়াল ক্লাস'
                     : isEn
                     ? 'Online Student Admission'
                     : 'অনলাইন ভর্তি আবেদন'}
@@ -425,8 +425,8 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                 <h2 className="text-[28px] sm:text-[32px] font-bold leading-tight [text-wrap:balance]">
                   {activeIsTrial
                     ? isEn
-                      ? 'Book a free 1-to-1 trial class before enrolling'
-                      : 'ভর্তির আগে একটি ফ্রি ১-টু-১ ট্রায়াল ক্লাস করে দেখুন'
+                      ? 'Book a 3 Days Free Trial Class before enrolling'
+                      : 'ভর্তির আগে ৩ দিনের ফ্রি ট্রায়াল ক্লাস করে দেখুন'
                     : isEn
                     ? 'Complete your online admission & student account'
                     : 'অনলাইন ভর্তি ও স্টুডেন্ট প্যানেল অ্যাকাউন্ট তৈরি'}
@@ -435,7 +435,7 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   {activeIsTrial
                     ? isEn
                       ? 'No login or payment required. Meet your instructor, test audio/video quality, get a recitation level assessment, and choose a convenient schedule.'
-                      : 'কোনো লগইন বা ফি ছাড়াই সরাসরি ফ্রি ট্রায়াল ক্লাসের সময় বুক করুন। শিক্ষক ও পাঠদান পদ্ধতি দেখে নিশ্চিন্তে ভর্তির সিদ্ধান্ত নিন।'
+                      : 'কোনো লগইন বা ফি ছাড়াই সরাসরি ৩ দিনের ফ্রি ট্রায়াল ক্লাসের সময় বুক করুন। শিক্ষক ও পাঠদান পদ্ধতি দেখে নিশ্চিন্তে ভর্তির সিদ্ধান্ত নিন।'
                     : isEn
                     ? 'Apply for regular 1-to-1 live Quran classes. Your student dashboard account will be ready right after submitting.'
                     : 'নিয়মিত ১-টু-১ লাইভ কুরআন ক্লাসে ভর্তি হোন। আবেদন জমা দেওয়ার সাথে সাথেই স্টুডেন্ট ড্যাশবোর্ডে ক্লাস ও অগ্রগতি দেখতে পারবেন।'}
@@ -455,8 +455,8 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                     <span>
                       {activeIsTrial
                         ? isEn
-                          ? '30-minute private live trial session with level assessment.'
-                          : '৩০ মিনিটের ব্যক্তিগত ১-টু-১ লাইভ ক্লাস ও তিলাওয়াত মূল্যায়ন।'
+                          ? '30-minute private live session per class with level assessment.'
+                          : 'প্রতিটি সেশন ৩০ মিনিটের ব্যক্তিগত ১-টু-১ লাইভ ক্লাস ও তিলাওয়াত মূল্যায়ন।'
                         : isEn
                         ? 'Regular 1-to-1 live classes with weekly evaluation reports.'
                         : 'ভর্তির পর নিয়মিত লাইভ ক্লাস ও সাপ্তাহিক মূল্যায়ন রিপোর্ট।'}
@@ -520,7 +520,7 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   }`}
                 >
                   <CalendarCheck className="w-4 h-4 shrink-0" />
-                  <span>{isEn ? 'Free Trial Class' : 'ফ্রি ট্রায়াল ক্লাস'}</span>
+                  <span>{isEn ? '3 Days Free Trial' : '৩ দিনের ফ্রি ট্রায়াল'}</span>
                 </button>
                 <button
                   type="button"
@@ -560,8 +560,8 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   <p className="text-[14.5px] text-slate-600 max-w-md mx-auto leading-relaxed">
                     {successMode === 'trial'
                       ? isEn
-                        ? 'Our admin team will contact you via WhatsApp or email shortly to confirm your teacher and trial class schedule.'
-                        : 'আমাদের এডমিন টিম শীঘ্রই হোয়াটসঅ্যাপ বা ইমেইলে যোগাযোগ করে শিক্ষক ও ফ্রি ট্রায়াল ক্লাসের সময় নিশ্চিত করবেন, ইনশাআল্লাহ।'
+                        ? 'Our admin team will contact you via WhatsApp or email shortly to confirm your teacher and 3 Days Free Trial Class schedule.'
+                        : 'আমাদের এডমিন টিম শীঘ্রই হোয়াটসঅ্যাপ বা ইমেইলে যোগাযোগ করে শিক্ষক ও ৩ দিনের ফ্রি ট্রায়াল ক্লাসের সময় নিশ্চিত করবেন, ইনশাআল্লাহ।'
                       : isEn
                       ? 'Your application is saved under pending status. You can track approval and student ID details from your Student Dashboard.'
                       : 'আপনার আবেদনটি সংরক্ষিত হয়েছে। স্টুডেন্ট ড্যাশবোর্ড থেকে অনুমোদনের অবস্থা ও শিক্ষার্থী আইডি দেখতে পারবেন।'}
@@ -606,8 +606,8 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                     <p className="text-[13px] font-medium text-[#25352E]">
                       {activeIsTrial
                         ? isEn
-                          ? 'Free Trial requires no password or payment — just fill out the details below.'
-                          : 'ফ্রি ট্রায়াল বুকিংয়ে কোনো লগইন বা ফি লাগবে না — নিচের তথ্য পূরণ করে জমা দিন।'
+                          ? '3 Days Free Trial Class requires no password or payment — just fill out the details below.'
+                          : '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুকিংয়ে কোনো লগইন বা ফি লাগবে না — নিচের তথ্য পূরণ করে জমা দিন।'
                         : user
                         ? isEn
                           ? `Applying as ${user.displayName} (${user.email})`
@@ -630,10 +630,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   {/* Row 1: Name & Guardian */}
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-student-name" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Student Full Name *' : 'শিক্ষার্থীর পূর্ণ নাম *'}
                       </label>
                       <input
+                        id="booking-student-name"
                         type="text"
                         required
                         maxLength={FIELD_LIMITS.displayName}
@@ -644,12 +645,13 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-guardian-name" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn
                           ? 'Guardian Name (For Children)'
                           : 'অভিভাবকের নাম (শিশুদের ক্ষেত্রে)'}
                       </label>
                       <input
+                        id="booking-guardian-name"
                         type="text"
                         maxLength={FIELD_LIMITS.displayName}
                         value={guardianName}
@@ -663,12 +665,13 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   {/* Row 2: Phone & Email */}
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-phone" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn
                           ? 'Mobile / WhatsApp Number *'
                           : 'মোবাইল / হোয়াটসঅ্যাপ নম্বর *'}
                       </label>
                       <input
+                        id="booking-phone"
                         type="tel"
                         required
                         maxLength={FIELD_LIMITS.phone}
@@ -679,10 +682,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-email" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Email Address *' : 'ইমেইল ঠিকানা *'}
                       </label>
                       <input
+                        id="booking-email"
                         type="email"
                         required
                         maxLength={FIELD_LIMITS.email}
@@ -700,10 +704,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   {/* Row 3: Age, Batch, Country */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-age" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Age *' : 'বয়স *'}
                       </label>
                       <input
+                        id="booking-age"
                         type="number"
                         min={3}
                         max={100}
@@ -714,10 +719,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                       />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-gender-batch" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Batch / Category *' : 'ব্যাচ বিভাগ *'}
                       </label>
                       <select
+                        id="booking-gender-batch"
                         value={genderBatch}
                         onChange={(e) =>
                           setGenderBatch(e.target.value as 'male' | 'female' | 'kids')
@@ -736,10 +742,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                       </select>
                     </div>
                     <div className="col-span-2 sm:col-span-1">
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-country" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Country *' : 'দেশ *'}
                       </label>
                       <input
+                        id="booking-country"
                         type="text"
                         required
                         maxLength={FIELD_LIMITS.country}
@@ -754,10 +761,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   {/* Row 4: Course & Timezone */}
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-course" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Select Course *' : 'কোর্স নির্বাচন করুন *'}
                       </label>
                       <select
+                        id="booking-course"
                         value={selectedCourseId || courses[0]?.id || ''}
                         onChange={(e) => onSelectCourseId(e.target.value)}
                         className={inputCls}
@@ -770,10 +778,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-timezone" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Time Zone' : 'টাইম জোন'}
                       </label>
                       <select
+                        id="booking-timezone"
                         value={timezone}
                         onChange={(e) => setTimezone(e.target.value)}
                         className={inputCls}
@@ -790,10 +799,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                   {/* Row 5: Preferred Time & Days */}
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-preferred-time" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Preferred Class Time *' : 'পছন্দের ক্লাস সময় *'}
                       </label>
                       <select
+                        id="booking-preferred-time"
                         value={preferredTime}
                         onChange={(e) => setPreferredTime(e.target.value)}
                         className={inputCls}
@@ -806,10 +816,11 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      <label htmlFor="booking-preferred-days" className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'Preferred Class Days' : 'পছন্দের ক্লাসের দিনসমূহ'}
                       </label>
                       <input
+                        id="booking-preferred-days"
                         type="text"
                         maxLength={80}
                         value={preferredDays}
@@ -837,12 +848,13 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                       </div>
                       <div className="grid sm:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                          <label htmlFor="booking-password" className="block text-[13px] font-semibold text-slate-700 mb-1">
                             {isEn ? 'Password (min 6 chars) *' : 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *'}
                           </label>
                           <div className="relative">
                             <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <input
+                              id="booking-password"
                               type={showPass ? 'text' : 'password'}
                               required
                               minLength={6}
@@ -867,12 +879,13 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                           </div>
                         </div>
                         <div>
-                          <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                          <label htmlFor="booking-confirm-password" className="block text-[13px] font-semibold text-slate-700 mb-1">
                             {isEn ? 'Confirm Password *' : 'পাসওয়ার্ড নিশ্চিত করুন *'}
                           </label>
                           <div className="relative">
                             <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                             <input
+                              id="booking-confirm-password"
                               type={showPass ? 'text' : 'password'}
                               required
                               minLength={6}
@@ -890,12 +903,13 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
 
                   {/* Row 6: Notes */}
                   <div>
-                    <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                    <label htmlFor="booking-notes" className="block text-[13px] font-semibold text-slate-700 mb-1">
                       {isEn
                         ? 'Previous Quran Experience / Short Note (Optional)'
                         : 'পূর্বের কুরআন শিক্ষার অভিজ্ঞতা / মন্তব্য (ঐচ্ছিক)'}
                     </label>
                     <textarea
+                      id="booking-notes"
                       rows={3}
                       maxLength={FIELD_LIMITS.notes}
                       value={notes}
@@ -952,8 +966,8 @@ export const UnifiedBookingFormSection: React.FC<UnifiedBookingFormSectionProps>
                         : 'অ্যাকাউন্ট তৈরি ও জমা হচ্ছে...'
                       : activeIsTrial
                       ? isEn
-                        ? 'Book Free Trial Class'
-                        : 'ফ্রি ট্রায়াল ক্লাস বুক করুন'
+                        ? 'Book 3 Days Free Trial Class'
+                        : '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন'
                       : user
                       ? isEn
                         ? 'Submit Admission Application'

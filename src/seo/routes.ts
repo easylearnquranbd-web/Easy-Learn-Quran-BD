@@ -97,9 +97,9 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     titleEn: 'Easy Learn Quran Bangladesh | Online Quran Classes Worldwide',
     titleAr: 'Easy Learn Quran Bangladesh | دروس قرآن مباشرة عبر الإنترنت',
     descriptionBn:
-      'সহজ কুরআন শিক্ষা বাংলাদেশ — ২০২০ সাল থেকে ৩০০+ শিক্ষার্থীর আস্থায় ১-টু-১ লাইভ অনলাইন কুরআন, তাজবীদ ও হিফজ ক্লাস। ফ্রি ট্রায়াল বুক করুন।',
+      'সহজ কুরআন শিক্ষা বাংলাদেশ — ২০২০ সাল থেকে ৩০০+ শিক্ষার্থীর আস্থায় ১-টু-১ লাইভ অনলাইন কুরআন, তাজবীদ ও হিফজ ক্লাস। ৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন।',
     descriptionEn:
-      'Learn the Holy Quran online with proper Tajweed at Easy Learn Quran Bangladesh. Trusted by 300+ students worldwide with 1-to-1 live classes. Book a free trial.',
+      'Learn the Holy Quran online with proper Tajweed at Easy Learn Quran Bangladesh. Trusted by 300+ students worldwide with 1-to-1 live classes. Book a 3 Days Free Trial Class.',
     descriptionAr:
       'تعلّم القرآن الكريم والتجويد مباشرة عبر الإنترنت مع Easy Learn Quran Bangladesh بنظام فردي ١-١ للأطفال والكبار حول العالم.',
     schemaType: 'WebPage',
@@ -111,7 +111,7 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     noscriptHighlights: [
       'Noorani Qaida, Quran with Tajweed, Hifz-ul-Quran, Islamic Studies & Arabic Language',
       'One-to-One Live Online Classes for UK, USA, Canada, Europe, Middle East & Bangladesh',
-      'Book a Free Trial Class — WhatsApp: +8801518-494454',
+      'Book a 3 Days Free Trial Class — WhatsApp: +8801518-494454',
     ],
   },
   {
@@ -236,23 +236,23 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     sectionId: 'trial',
     breadcrumbEn: 'Free Trial Booking',
     breadcrumbBn: 'ফ্রি ট্রায়াল বুকিং',
-    titleBn: 'ফ্রি ট্রায়াল ক্লাস বুকিং | Easy Learn Quran Bangladesh',
-    titleEn: 'Book a Free Trial Class | Easy Learn Quran Bangladesh',
+    titleBn: '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুকিং | Easy Learn Quran Bangladesh',
+    titleEn: 'Book a 3 Days Free Trial Class | Easy Learn Quran Bangladesh',
     titleAr: 'احجز حصة تجريبية مجانية | Easy Learn Quran Bangladesh',
     descriptionBn:
-      'ভর্তির আগে বিনামূল্যে ১-টু-১ লাইভ ট্রায়াল কুরআন ক্লাস বুক করুন। UK, USA, Canada, Europe ও বাংলাদেশের সময় অনুযায়ী সুবিধা।',
+      'ভর্তির আগে ৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন। UK, USA, Canada, Europe ও বাংলাদেশের সময় অনুযায়ী ১-টু-১ লাইভ কুরআন ক্লাস।',
     descriptionEn:
-      'Book a free 1-to-1 online trial Quran class at Easy Learn Quran Bangladesh. Experience our teaching approach before enrolling—flexible worldwide time zones.',
+      'Book a 3 Days Free Trial Class at Easy Learn Quran Bangladesh. Experience our 1-to-1 live teaching approach before enrolling—flexible worldwide time zones.',
     descriptionAr:
       'احجز حصتك التجريبية المجانية المباشرة بنظام ١-١ مع معلم مؤهل في Easy Learn Quran Bangladesh.',
     schemaType: 'WebPage',
     changefreq: 'weekly',
     priority: '0.95',
-    noscriptHeading: 'Book a Free Trial Class — Easy Learn Quran Bangladesh',
+    noscriptHeading: 'Book a 3 Days Free Trial Class — Easy Learn Quran Bangladesh',
     noscriptSummary:
-      'Submit a free trial booking request with your student details, country, timezone, preferred course, and days. Our admin team confirms the teacher and schedule.',
+      'Submit a 3 Days Free Trial Class booking request with your student details, country, timezone, preferred course, and days. Our admin team confirms the teacher and schedule.',
     noscriptHighlights: [
-      'Zero obligation trial request',
+      '3 Days Free Trial Class — zero obligation before enrolling',
       'Instant booking reference number upon submission',
       'WhatsApp helpline: +8801518-494454',
     ],
@@ -325,9 +325,9 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     titleEn: 'Contact Us | Easy Learn Quran Bangladesh',
     titleAr: 'تواصل معنا | Easy Learn Quran Bangladesh',
     descriptionBn:
-      'ভর্তি, ফ্রি ট্রায়াল ক্লাস বা সময়সূচি জানতে যোগাযোগ করুন। WhatsApp: +8801518-494454, ইমেইল: easylearnquranbd@gmail.com।',
+      'ভর্তি, ৩ দিনের ফ্রি ট্রায়াল ক্লাস বা সময়সূচি জানতে যোগাযোগ করুন। WhatsApp: +8801518-494454, ইমেইল: easylearnquranbd@gmail.com।',
     descriptionEn:
-      'Contact Easy Learn Quran Bangladesh for free trial booking, course guidance, or scheduling questions. WhatsApp: +8801518-494454.',
+      'Contact Easy Learn Quran Bangladesh for our 3 Days Free Trial Class, course guidance, or scheduling questions. WhatsApp: +8801518-494454.',
     descriptionAr:
       'تواصل مع Easy Learn Quran Bangladesh عبر واتساب +8801518-494454 أو البريد الإلكتروني easylearnquranbd@gmail.com.',
     schemaType: 'ContactPage',
@@ -335,7 +335,7 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     priority: '0.85',
     noscriptHeading: 'Contact Us — Easy Learn Quran Bangladesh',
     noscriptSummary:
-      'Reach our academy team for inquiries regarding online Quran courses, free trial classes, schedules, and admissions.',
+      'Reach our academy team for inquiries regarding online Quran courses, our 3 Days Free Trial Class, schedules, and admissions.',
     noscriptHighlights: [
       'WhatsApp & Helpline: +8801518-494454',
       'Email: easylearnquranbd@gmail.com',
@@ -367,7 +367,7 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     noscriptHighlights: [
       'International time zones across UK, USA, Canada, Europe & Middle East',
       'Separate male and female instructors',
-      'Free trial class before enrolling',
+      '3 Days Free Trial Class before enrolling',
     ],
   },
   {
@@ -381,9 +381,9 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     titleEn: 'How Classes Work | Easy Learn Quran Bangladesh',
     titleAr: 'كيف تُقدَّم الدروس | Easy Learn Quran Bangladesh',
     descriptionBn:
-      'ফ্রি ট্রায়াল বুকিং থেকে শুরু করে ১-টু-১ লাইভ ক্লাস, রুটিন ও প্রোগ্রেস ট্র্যাকিং—সহজ ধাপে জানুন আমাদের ক্লাস পরিচালনার পদ্ধতি।',
+      '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুকিং থেকে শুরু করে ১-টু-১ লাইভ ক্লাস, রুটিন ও প্রোগ্রেস ট্র্যাকিং—সহজ ধাপে জানুন আমাদের ক্লাস পরিচালনার পদ্ধতি।',
     descriptionEn:
-      'See step-by-step how online Quran classes work at Easy Learn Quran Bangladesh: free trial, assessment, teacher assignment, live sessions, and progress reviews.',
+      'See step-by-step how online Quran classes work at Easy Learn Quran Bangladesh: 3 Days Free Trial Class, assessment, teacher assignment, live sessions, and progress reviews.',
     descriptionAr:
       'تعرف على خطوات بدء دروس القرآن المباشرة عبر الإنترنت من الحصة التجريبية حتى متابعة التقدم.',
     schemaType: 'WebPage',
@@ -391,7 +391,7 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
     priority: '0.85',
     noscriptHeading: 'How Classes Work — Easy Learn Quran Bangladesh',
     noscriptSummary:
-      'Five simple steps: book a free trial, discuss learning needs, get matched with a teacher, attend live 1-to-1 classes, and review progress regularly.',
+      'Five simple steps: book a 3 Days Free Trial Class, discuss learning needs, get matched with a teacher, attend live 1-to-1 classes, and review progress regularly.',
     noscriptHighlights: [
       'Live classroom schedule with global timezone converter',
       'Dedicated 1-to-1 attention every lesson',

@@ -7,6 +7,7 @@ import {
   ACADEMY_FOUNDER_BN,
   ACADEMY_FOUNDER_EN,
   ACADEMY_INSTAGRAM,
+  ACADEMY_NAME_AR,
   ACADEMY_NAME_BN,
   ACADEMY_NAME_EN,
   ACADEMY_WHATSAPP_DISPLAY,
@@ -217,7 +218,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         '@type': 'EducationalOrganization',
         '@id': `${origin}/#organization`,
         name: ACADEMY_NAME_EN,
-        alternateName: ACADEMY_NAME_BN,
+        alternateName: [ACADEMY_NAME_BN, ACADEMY_NAME_AR],
         url: homeUrl,
         logo: logoUrl,
         image: ogBannerUrl,
@@ -413,7 +414,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     if (route.key === 'trial') {
       graph.push({
         '@type': 'Service',
-        name: lang === 'en' ? 'Free 1-to-1 Trial Quran Class' : 'বিনামূল্যে ১-টু-১ ট্রায়াল ক্লাস',
+        name: lang === 'en' ? '3 Days Free Trial Class' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস',
         serviceType: 'Online Quran Trial Class',
         provider: { '@id': `${origin}/#organization` },
         areaServed: 'Worldwide',

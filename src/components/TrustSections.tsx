@@ -433,7 +433,7 @@ export const TrustSections: React.FC<TrustSectionsProps> = ({
                 >
                   <CalendarCheck className="w-4 h-4 shrink-0" />
                   <span>
-                    {isEn ? 'Free Trial Class' : isAr ? 'حصة تجريبية مجانية' : 'ফ্রি ট্রায়াল ক্লাস'}
+                    {isEn ? '3 Days Free Trial Class' : isAr ? 'حصة تجريبية مجانية' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস'}
                   </span>
                 </button>
                 <button

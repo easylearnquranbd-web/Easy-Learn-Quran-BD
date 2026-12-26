@@ -123,7 +123,7 @@ export const PageBanner: React.FC<PageBannerProps> = ({
               >
                 <CalendarCheck className="w-4 h-4 shrink-0" />
                 <span>
-                  {isEn ? 'Book Free Trial Class' : isAr ? 'احجز حصة تجريبية' : 'ফ্রি ট্রায়াল ক্লাস বুক করুন'}
+                  {isEn ? 'Book 3 Days Free Trial Class' : isAr ? 'احجز حصة تجريبية' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন'}
                 </span>
               </a>
               <a

@@ -117,7 +117,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const steps = [
     {
       num: isEn ? '01' : '০১',
-      title: isEn ? 'Book Free Trial' : 'ফ্রি ট্রায়াল বুক করুন',
+      title: isEn ? 'Book 3 Days Free Trial' : '৩ দিনের ফ্রি ট্রায়াল বুক করুন',
       desc: isEn ? 'Share student age, preferred course & time zone.' : 'শিক্ষার্থীর বয়স, কোর্স ও সুবিধাজনক সময় জানান।',
     },
     {
@@ -217,7 +217,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={(e) => linkClick(e, '/free-trial/')}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-[#036635]/30 hover:border-[#036635] text-[#036635] font-bold text-[14px] transition-colors"
               >
-                <span>{isEn ? 'Book Free Trial' : 'ফ্রি ট্রায়াল বুক করুন'}</span>
+                <span>{isEn ? '3 Days Free Trial Class' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস'}</span>
               </a>
             </div>
           </div>
@@ -711,12 +711,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             {isEn ? 'Begin Your Quran Journey Today' : 'আজই শুরু করুন পবিত্র কুরআন শেখার যাত্রা'}
           </p>
           <h2 className="text-[28px] sm:text-[38px] font-bold leading-tight">
-            {isEn ? 'Book a Free 1-to-1 Trial Class' : 'বিনামূল্যে ১-টু-১ ট্রায়াল ক্লাস বুক করুন'}
+            {isEn ? 'Book a 3 Days Free Trial Class' : '৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন'}
           </h2>
           <p className="text-[15px] text-white/90 leading-relaxed">
             {isEn
-              ? 'Meet a dedicated Quran teacher from Bangladesh at a time that works for your family—zero obligation before enrolling.'
-              : 'ভর্তির আগে কোনো ফি ছাড়াই আপনার সুবিধাজনক সময়ে একজন শিক্ষকের সাথে সরাসরি লাইভ ক্লাস করে নিশ্চিত হোন।'}
+              ? 'Meet a dedicated Quran teacher from Bangladesh for our 3 Days Free Trial Class at a time that works for your family—zero obligation before enrolling.'
+              : 'ভর্তির আগে কোনো ফি ছাড়াই আপনার সুবিধাজনক সময়ে ৩ দিনের ফ্রি ট্রায়াল ক্লাস করে একজন শিক্ষকের পাঠদান পদ্ধতি যাচাই করে নিশ্চিত হোন।'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <a
@@ -725,7 +725,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="btn-gold-shimmer inline-flex items-center gap-2 px-7 py-3 rounded-full bg-gradient-to-r from-[#ebb834] to-[#f4c94b] text-[#102319] font-bold text-[15px] shadow-md"
             >
               <CalendarCheck className="w-4 h-4" />
-              <span>{isEn ? 'Book Free Trial Now' : 'ফ্রি ট্রায়াল বুক করুন'}</span>
+              <span>{isEn ? 'Book 3 Days Free Trial' : '৩ দিনের ফ্রি ট্রায়াল বুক করুন'}</span>
             </a>
             <a
               href={`https://wa.me/${whatsappNumber}`}

@@ -77,8 +77,8 @@ export const BlogArticlePage: React.FC<BlogArticlePageProps> = ({
                 </h2>
                 <p className="text-[14px] text-slate-600">
                   {isEn
-                    ? 'Book a free 1-to-1 trial session at a time that suits your family.'
-                    : 'আপনার সুবিধাজনক সময়ে বিনামূল্যে ১-টু-১ লাইভ ট্রায়াল ক্লাস বুক করুন।'}
+                    ? 'Book a 3 Days Free Trial Class at a time that suits your family.'
+                    : 'আপনার সুবিধাজনক সময়ে ৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করুন।'}
                 </p>
               </div>
               <a
