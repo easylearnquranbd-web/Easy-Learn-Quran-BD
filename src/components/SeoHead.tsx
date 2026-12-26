@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { getArticleBySlug } from '../data/articleMeta';
 import {
   ACADEMY_EMAIL,
   ACADEMY_FACEBOOK,
@@ -260,8 +261,8 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     ];
 
     if (route.key !== 'home') {
-      graph.push({
-        '@type': route.schemaType,
+      const webpageNode: Record<string, unknown> = {
+        '@type': route.kind === 'blog-article' ? 'WebPage' : route.schemaType,
         '@id': `${canonicalUrl}#webpage`,
         url: canonicalUrl,
         name: title,
@@ -269,7 +270,11 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         isPartOf: { '@id': `${origin}/#website` },
         about: { '@id': `${origin}/#organization` },
         inLanguage: lang,
-      });
+      };
+      if (route.kind === 'blog-article') {
+        webpageNode.mainEntity = { '@id': `${canonicalUrl}#article` };
+      }
+      graph.push(webpageNode);
 
       const breadcrumbItems: Record<string, unknown>[] = [
         {
@@ -318,16 +323,25 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     }
 
     if (route.kind === 'blog-article') {
+      const matchedArticle = route.slug ? getArticleBySlug(route.slug, articles) : null;
+      const authorName =
+        lang === 'en'
+          ? matchedArticle?.authorEn || ACADEMY_NAME_EN
+          : lang === 'bn'
+          ? matchedArticle?.authorBn || ACADEMY_NAME_BN
+          : ACADEMY_NAME_EN;
       graph.push({
         '@type': 'BlogPosting',
+        '@id': `${canonicalUrl}#article`,
         headline: title,
         description,
         url: canonicalUrl,
-        mainEntityOfPage: canonicalUrl,
+        mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
         inLanguage: lang,
         author: {
           '@type': 'Organization',
-          name: ACADEMY_NAME_EN,
+          name: authorName,
+          url: homeUrl,
         },
         publisher: { '@id': `${origin}/#organization` },
         image: ogBannerUrl,

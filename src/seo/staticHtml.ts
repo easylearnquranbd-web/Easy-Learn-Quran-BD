@@ -99,8 +99,8 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
   ];
 
   if (route.key !== 'home') {
-    graph.push({
-      '@type': route.schemaType,
+    const webpageNode: Record<string, unknown> = {
+      '@type': route.kind === 'blog-article' ? 'WebPage' : route.schemaType,
       '@id': `${canonicalUrl}#webpage`,
       url: canonicalUrl,
       name: route.titleBn,
@@ -108,7 +108,11 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
       isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
       about: { '@id': `${SITE_ORIGIN}/#organization` },
       inLanguage: 'bn',
-    });
+    };
+    if (route.kind === 'blog-article') {
+      webpageNode.mainEntity = { '@id': `${canonicalUrl}#article` };
+    }
+    graph.push(webpageNode);
 
     const items: Record<string, unknown>[] = [
       { '@type': 'ListItem', position: 1, name: 'Home', item: homeUrl },
@@ -154,11 +158,18 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
   if (route.kind === 'blog-article') {
     graph.push({
       '@type': 'BlogPosting',
-      headline: route.titleEn,
-      description: route.descriptionEn,
+      '@id': `${canonicalUrl}#article`,
+      headline: route.titleBn,
+      description: route.descriptionBn,
       url: canonicalUrl,
-      mainEntityOfPage: canonicalUrl,
-      author: { '@type': 'Organization', name: ACADEMY_NAME_EN },
+      mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
+      inLanguage: 'bn',
+      author: {
+        '@type': 'Organization',
+        name: ACADEMY_NAME_BN,
+        alternateName: ACADEMY_NAME_EN,
+        url: homeUrl,
+      },
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
       image: ogBannerUrl,
     });
