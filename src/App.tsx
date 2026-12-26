@@ -11,7 +11,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { AlertTriangle, ArrowUp, Award, BookOpen, Globe, Radio, X } from 'lucide-react';
+import { AlertTriangle, ArrowUp, X } from 'lucide-react';
 import {
   ADMIN_EMAIL,
   auth,
@@ -51,9 +51,14 @@ import type {
 } from './types';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
-import { HeroSlider } from './components/HeroSlider';
-import { HomeShowcase } from './components/HomeShowcase';
+import { Footer } from './components/Footer';
+import { PageBanner } from './components/PageBanner';
+import { HomePage } from './components/HomePage';
+import { CourseDetailPage } from './components/CourseDetailPage';
+import { BlogArticlePage } from './components/BlogArticlePage';
+import { PolicyPage } from './components/PolicyPage';
 import { AcademySections } from './components/AcademySections';
+import { TrustSections } from './components/TrustSections';
 import {
   ArticleReaderModal,
   GalleryLightboxModal,
@@ -62,10 +67,10 @@ import {
 import { LiveClassroomModal } from './components/LiveClassroomModal';
 import { AuthModal } from './components/AuthModal';
 import { PortalModal } from './components/PortalModal';
-import { Reveal } from './components/Reveal';
 import { SeoHead } from './components/SeoHead';
 import { NotFoundView } from './components/NotFoundView';
 import {
+  getRedirectTarget,
   getRouteByPath,
   getRouteBySectionId,
   normalizePathname,
@@ -103,33 +108,36 @@ function AppContent() {
   const [portalOpen, setPortalOpen] = useState(false);
   const [portalInitialTab, setPortalInitialTab] = useState<'student' | 'admin'>('student');
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [currentPath, setCurrentPath] = useState<string>(() =>
-    typeof window !== 'undefined' ? normalizePathname(window.location.pathname) : '/'
-  );
+
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    if (typeof window === 'undefined') return '/';
+    const redirect = getRedirectTarget(window.location.pathname);
+    if (redirect) {
+      window.history.replaceState(null, '', redirect);
+      return redirect;
+    }
+    return normalizePathname(window.location.pathname);
+  });
+
   const activeRoute = getRouteByPath(currentPath);
   const isNotFound = !activeRoute;
+  const isEn = lang === 'en';
 
   // Sync browser back/forward navigation
   useEffect(() => {
     const onPopState = () => {
-      setCurrentPath(normalizePathname(window.location.pathname));
+      const redirect = getRedirectTarget(window.location.pathname);
+      if (redirect) {
+        window.history.replaceState(null, '', redirect);
+        setCurrentPath(redirect);
+      } else {
+        setCurrentPath(normalizePathname(window.location.pathname));
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-
-  // Scroll smoothly to the corresponding section when visiting a clean public route directly
-  useEffect(() => {
-    if (!activeRoute) return;
-    if (activeRoute.key === 'home') return;
-    const timer = window.setTimeout(() => {
-      const el = document.getElementById(activeRoute.sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 120);
-    return () => window.clearTimeout(timer);
-  }, [activeRoute?.path]);
 
   // Update HTML lang and direction when switching বাংলা / EN
   useEffect(() => {
@@ -137,36 +145,29 @@ function AppContent() {
     document.documentElement.dir = TRANSLATIONS[lang].dir;
   }, [lang]);
 
-  // Show subtle scroll-to-top control only after scrolling down past the hero
+  // Subtle scroll-to-top helper
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > 560);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close topmost reader or auth modal on Escape without disturbing unsaved dashboard edits
+  // Close topmost modal on Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (activeNotice) {
-        setActiveNotice(null);
-      } else if (activeLiveClass) {
-        setActiveLiveClass(null);
-      } else if (activeArticle) {
-        setActiveArticle(null);
-      } else if (activeGalleryItem) {
-        setActiveGalleryItem(null);
-      } else if (activePolicySlug) {
-        setActivePolicySlug(null);
-      } else if (authModalOpen) {
-        setAuthModalOpen(false);
-      }
+      if (activeNotice) setActiveNotice(null);
+      else if (activeLiveClass) setActiveLiveClass(null);
+      else if (activeArticle) setActiveArticle(null);
+      else if (activeGalleryItem) setActiveGalleryItem(null);
+      else if (activePolicySlug) setActivePolicySlug(null);
+      else if (authModalOpen) setAuthModalOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeNotice, activeLiveClass, activeArticle, activeGalleryItem, activePolicySlug, authModalOpen]);
 
-  // Fetch public catalog & CMS settings from Firestore (falls back cleanly to starter defaults)
+  // Fetch public catalog & CMS settings from Firestore
   const fetchPublicData = useCallback(async () => {
     try {
       const [
@@ -355,7 +356,6 @@ function AppContent() {
       const resolvedAdmin = emailAdmin || markerAdmin;
       setIsAdmin(resolvedAdmin);
 
-      // Synthetic Student ID account: read admin-provisioned profile without overwriting
       if (isSyntheticStudent) {
         const baseProfile: UserProfile = {
           uid: fbUser.uid,
@@ -390,7 +390,6 @@ function AppContent() {
         return;
       }
 
-      // Standard Email/Password account (admin requires verification; students enter immediately)
       const profile: UserProfile = {
         uid: fbUser.uid,
         displayName: (fbUser.displayName || (resolvedAdmin ? 'Academy Admin' : 'শিক্ষার্থী')).slice(0, 120),
@@ -430,8 +429,6 @@ function AppContent() {
             });
           }
         } else if (fbUser.emailVerified && fbUser.email) {
-          // Verified accounts without a profile doc are safe to initialize here.
-          // Newly registered unverified student accounts are written directly by the admission form.
           await setDoc(userRef, {
             uid: fbUser.uid,
             displayName: profile.displayName,
@@ -476,69 +473,31 @@ function AppContent() {
     }
   };
 
-  const navigateToPath = (nextPath: string, sectionId?: string) => {
-    const cleanPath = normalizePathname(nextPath);
+  const navigateToPath = (nextPath: string) => {
+    const redirect = getRedirectTarget(nextPath);
+    const cleanPath = redirect || normalizePathname(nextPath);
     if (window.location.pathname !== cleanPath) {
       window.history.pushState(null, '', cleanPath);
     }
     setCurrentPath(cleanPath);
-    const targetSection = sectionId || getRouteByPath(cleanPath)?.sectionId || 'home';
-    window.setTimeout(() => {
-      if (targetSection === 'home') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        const el = document.getElementById(targetSection);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 60);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigate = (sectionId: string) => {
+    if (sectionId === 'free-trial') {
+      navigateToPath('/free-trial/');
+      return;
+    }
+    if (sectionId === 'routine' || sectionId === 'notices') {
+      navigateToPath('/how-classes-work/');
+      return;
+    }
     const matchedRoute = getRouteBySectionId(sectionId);
     if (matchedRoute) {
-      const cleanPath = matchedRoute.path;
-      const wasNotFound = !getRouteByPath(currentPath);
-      if (window.location.pathname !== cleanPath) {
-        window.history.pushState(null, '', cleanPath);
-      }
-      setCurrentPath(cleanPath);
-      const performScroll = () => {
-        if (sectionId === 'home') {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          return;
-        }
-        const el = document.getElementById(sectionId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      };
-      if (wasNotFound) {
-        window.setTimeout(performScroll, 80);
-      } else {
-        performScroll();
-      }
+      navigateToPath(matchedRoute.path);
       return;
     }
-
-    // Secondary on-page anchors (e.g. routine, admission, gallery, faq)
-    if (!getRouteByPath(currentPath)) {
-      window.history.pushState(null, '', `/#${sectionId}`);
-      setCurrentPath('/');
-      window.setTimeout(() => {
-        const el = document.getElementById(sectionId);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
-      return;
-    }
-
-    if (sectionId === 'home') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    navigateToPath('/');
   };
 
   const handleOpenAuth = (mode: 'student' | 'admin' = 'student') => {
@@ -555,36 +514,280 @@ function AppContent() {
     setPortalOpen(true);
   };
 
-  const statsList = [
-    {
-      value: siteSettings.stat1Value || TRANSLATIONS[lang].stats[0].value,
-      label:
-        lang === 'en'
-          ? siteSettings.stat1LabelEn || TRANSLATIONS[lang].stats[0].label
-          : siteSettings.stat1LabelBn || TRANSLATIONS[lang].stats[0].label,
+  const academyProps = {
+    lang,
+    courses,
+    liveClasses,
+    notices,
+    teachers,
+    testimonials,
+    faqs,
+    packages,
+    articles,
+    gallery,
+    policies,
+    siteSettings,
+    user,
+    selectedCourseForAdmission,
+    onSelectCourseForAdmission: setSelectedCourseForAdmission,
+    onOpenAuth: () => handleOpenAuth('student'),
+    onJoinLiveClass: (cls: LiveClass) => setActiveLiveClass(cls),
+    onNoticeClick: (n: Notice) => setActiveNotice(n),
+    onReadArticle: (art: Article) => setActiveArticle(art),
+    onOpenLightbox: (item: GalleryItem) => setActiveGalleryItem(item),
+    onOpenPolicy: (slug: PolicySlug) => {
+      const pathMap: Record<PolicySlug, string> = {
+        'payment-refund': '/payment-refund-policy/',
+        privacy: '/privacy-policy/',
+        terms: '/terms-and-conditions/',
+        'child-safety': '/child-protection-policy/',
+        cancellation: '/class-cancellation-policy/',
+      };
+      navigateToPath(pathMap[slug] || '/privacy-policy/');
     },
-    {
-      value: siteSettings.stat2Value || TRANSLATIONS[lang].stats[1].value,
-      label:
-        lang === 'en'
-          ? siteSettings.stat2LabelEn || TRANSLATIONS[lang].stats[1].label
-          : siteSettings.stat2LabelBn || TRANSLATIONS[lang].stats[1].label,
-    },
-    {
-      value: siteSettings.stat3Value || TRANSLATIONS[lang].stats[2].value,
-      label:
-        lang === 'en'
-          ? siteSettings.stat3LabelEn || TRANSLATIONS[lang].stats[2].label
-          : siteSettings.stat3LabelBn || TRANSLATIONS[lang].stats[2].label,
-    },
-    {
-      value: siteSettings.stat4Value || TRANSLATIONS[lang].stats[3].value,
-      label:
-        lang === 'en'
-          ? siteSettings.stat4LabelEn || TRANSLATIONS[lang].stats[3].label
-          : siteSettings.stat4LabelBn || TRANSLATIONS[lang].stats[3].label,
-    },
-  ];
+    onOpenPortal: handleOpenPortal,
+    onNavigate: handleNavigate,
+    onNavigatePath: navigateToPath,
+    hideFooter: true,
+  };
+
+  const renderActivePage = () => {
+    if (isNotFound || !activeRoute) {
+      return (
+        <NotFoundView
+          lang={lang}
+          invalidPath={currentPath}
+          onNavigatePath={navigateToPath}
+        />
+      );
+    }
+
+    if (activeRoute.kind === 'home') {
+      return (
+        <HomePage
+          lang={lang}
+          siteSettings={siteSettings}
+          teachers={teachers}
+          testimonials={testimonials}
+          packages={packages}
+          articles={articles}
+          gallery={gallery}
+          faqs={faqs}
+          onNavigatePath={navigateToPath}
+          onOpenLightbox={(item) => setActiveGalleryItem(item)}
+        />
+      );
+    }
+
+    if (activeRoute.kind === 'course-detail' && activeRoute.slug) {
+      return (
+        <CourseDetailPage
+          slug={activeRoute.slug}
+          lang={lang}
+          siteSettings={siteSettings}
+          onNavigatePath={navigateToPath}
+          onSelectCourseForAdmission={setSelectedCourseForAdmission}
+        />
+      );
+    }
+
+    if (activeRoute.kind === 'policy' && activeRoute.slug) {
+      return (
+        <PolicyPage
+          policySlug={activeRoute.slug}
+          lang={lang}
+          policies={policies}
+          siteSettings={siteSettings}
+          onNavigatePath={navigateToPath}
+        />
+      );
+    }
+
+    if (activeRoute.kind === 'blog-article' && activeRoute.slug) {
+      return (
+        <BlogArticlePage
+          slug={activeRoute.slug}
+          lang={lang}
+          articles={articles}
+          onNavigatePath={navigateToPath}
+        />
+      );
+    }
+
+    // Dedicated Main Section Pages (15 routes)
+    const bannerTitle = isEn ? activeRoute.breadcrumbEn : activeRoute.breadcrumbBn;
+    const bannerSub = isEn ? activeRoute.descriptionEn : activeRoute.descriptionBn;
+    const banner = (showCtas = false) => (
+      <PageBanner
+        lang={lang}
+        kicker={isEn ? 'Easy Learn Quran Bangladesh' : 'সহজ কুরআন শিক্ষা বাংলাদেশ'}
+        title={bannerTitle}
+        subtitle={bannerSub}
+        breadcrumbs={[{ label: bannerTitle }]}
+        onNavigatePath={navigateToPath}
+        showCtas={showCtas}
+        whatsappNumber={siteSettings.whatsappNumber}
+      />
+    );
+
+    switch (activeRoute.key) {
+      case 'about':
+        return (
+          <>
+            {banner(true)}
+            <AcademySections {...academyProps} onlySections={['about']} />
+            <TrustSections
+              lang={lang}
+              teachers={teachers}
+              testimonials={testimonials}
+              faqs={faqs}
+              siteSettings={siteSettings}
+              onNavigate={handleNavigate}
+              onlySections={['teachers']}
+            />
+          </>
+        );
+      case 'courses':
+        return (
+          <>
+            {banner(true)}
+            <AcademySections {...academyProps} onlySections={['courses', 'packages']} />
+          </>
+        );
+      case 'teachers':
+        return (
+          <>
+            {banner(true)}
+            <TrustSections
+              lang={lang}
+              teachers={teachers}
+              testimonials={testimonials}
+              faqs={faqs}
+              siteSettings={siteSettings}
+              onNavigate={handleNavigate}
+              onlySections={['teachers']}
+            />
+          </>
+        );
+      case 'packages':
+        return (
+          <>
+            {banner(true)}
+            <AcademySections {...academyProps} onlySections={['packages']} />
+          </>
+        );
+      case 'trial':
+        return (
+          <>
+            {banner(false)}
+            <AcademySections {...academyProps} onlySections={['trial']} />
+          </>
+        );
+      case 'testimonials':
+        return (
+          <>
+            {banner(true)}
+            <TrustSections
+              lang={lang}
+              teachers={teachers}
+              testimonials={testimonials}
+              faqs={faqs}
+              siteSettings={siteSettings}
+              onNavigate={handleNavigate}
+              onlySections={['testimonials']}
+            />
+          </>
+        );
+      case 'resources':
+        return (
+          <>
+            {banner(false)}
+            <AcademySections {...academyProps} onlySections={['resources']} />
+          </>
+        );
+      case 'contact':
+        return (
+          <>
+            {banner(false)}
+            <AcademySections {...academyProps} onlySections={['contact']} />
+          </>
+        );
+      case 'faq':
+        return (
+          <>
+            {banner(true)}
+            <TrustSections
+              lang={lang}
+              teachers={teachers}
+              testimonials={testimonials}
+              faqs={faqs}
+              siteSettings={siteSettings}
+              onNavigate={handleNavigate}
+              onlySections={['faq']}
+            />
+          </>
+        );
+      case 'how-it-works':
+        return (
+          <>
+            {banner(true)}
+            <TrustSections
+              lang={lang}
+              teachers={teachers}
+              testimonials={testimonials}
+              faqs={faqs}
+              siteSettings={siteSettings}
+              onNavigate={handleNavigate}
+              onlySections={['how-it-works']}
+            />
+            <AcademySections {...academyProps} onlySections={['routine', 'notices']} />
+          </>
+        );
+      case 'methodology':
+        return (
+          <>
+            {banner(true)}
+            <AcademySections {...academyProps} onlySections={['methodology']} />
+          </>
+        );
+      case 'student-progress':
+        return (
+          <>
+            {banner(true)}
+            <AcademySections {...academyProps} onlySections={['student-progress']} />
+          </>
+        );
+      case 'gallery':
+        return (
+          <>
+            {banner(false)}
+            <AcademySections {...academyProps} onlySections={['gallery']} />
+          </>
+        );
+      case 'join-us':
+        return (
+          <>
+            {banner(false)}
+            <AcademySections {...academyProps} onlySections={['join-us']} />
+          </>
+        );
+      case 'admission':
+        return (
+          <>
+            {banner(false)}
+            <AcademySections {...academyProps} onlySections={['admission']} />
+          </>
+        );
+      default:
+        return (
+          <NotFoundView
+            lang={lang}
+            invalidPath={currentPath}
+            onNavigatePath={navigateToPath}
+          />
+        );
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#122119] overflow-x-clip">
@@ -592,7 +795,7 @@ function AppContent() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#036635] focus:text-white focus:font-bold focus:shadow-lg"
       >
-        {lang === 'en' ? 'Skip to main content' : 'মূল কন্টেন্টে যান'}
+        {isEn ? 'Skip to main content' : 'মূল কন্টেন্টে যান'}
       </a>
       <SeoHead
         lang={lang}
@@ -607,7 +810,7 @@ function AppContent() {
         articles={articles}
         faqs={faqs}
       />
-      {/* Unverified Admin Email/Password safety banner */}
+
       {unverifiedAdminEmail && (
         <div className="w-full bg-[#a80c24] text-white px-4 py-2.5 text-[13px] font-medium z-50">
           <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2">
@@ -629,7 +832,7 @@ function AppContent() {
                 <button
                   type="button"
                   onClick={handleResendVerification}
-                  className="px-3 py-1 rounded-full bg-[#ebb834] text-[#102319] font-bold text-[12px] cursor-pointer"
+                  className="px-3 py-1 rounded-full bg-[#D4AF37] text-[#0B3D2E] font-bold text-[12px] cursor-pointer"
                 >
                   ভেরিফিকেশন লিংক পাঠান
                 </button>
@@ -653,107 +856,29 @@ function AppContent() {
         isAdmin={isAdmin}
         notices={notices}
         siteSettings={siteSettings}
+        currentPath={currentPath}
+        showTicker={activeRoute?.kind === 'home'}
         onOpenAuth={() => handleOpenAuth('student')}
         onOpenPortal={handleOpenPortal}
-        onNavigate={handleNavigate}
+        onNavigatePath={navigateToPath}
         onNoticeClick={(n) => setActiveNotice(n)}
       />
 
       <main id="main-content" className="flex-1">
-        {isNotFound ? (
-          <NotFoundView
-            lang={lang}
-            invalidPath={currentPath}
-            onNavigatePath={navigateToPath}
-          />
-        ) : (
-        <>
-        <HeroSlider
-          lang={lang}
-          siteSettings={siteSettings}
-          onPrimaryAction={(idx) =>
-            handleNavigate(idx === 0 ? 'admission' : 'courses')
-          }
-          onSecondaryAction={(idx) =>
-            handleNavigate(idx === 0 ? 'about' : 'routine')
-          }
-        />
-
-        {/* Highlighted Royal Emerald & Antique Gold KPI Strip */}
-        <section className="w-full islamic-emerald-royal shadow-lg relative overflow-hidden">
-          <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
-          <div
-            className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-85"
-            aria-hidden="true"
-          />
-          <div
-            className="animate-float-gentle pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[280px] rounded-full islamic-ambient-glow"
-            aria-hidden="true"
-          />
-          <div className="relative max-w-[1280px] mx-auto px-3.5 sm:px-6 py-6 sm:py-9 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-            {statsList.map((stat, idx) => {
-              const Icon = [Award, Globe, BookOpen, Radio][idx] || Award;
-              return (
-                <Reveal key={idx} delay={idx * 80} variant="scale">
-                  <div className="card-islamic-hover group h-full flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 rounded-2xl bg-[#012915]/70 hover:bg-[#012915]/90 border border-[#e5b83b]/35 hover:border-[#f7e194]/80 px-3 py-4 sm:px-5 sm:py-5 text-center sm:text-left shadow-sm backdrop-blur-[2px]">
-                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-[#f9e69d] via-[#e5b83b] to-[#c4921a] text-[#012915] flex items-center justify-center shrink-0 shadow-md transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
-                      <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-[18px] sm:text-[22px] lg:text-[24px] font-bold text-[#f7dc7a] tabular-nums leading-tight tracking-tight">
-                        {stat.value}
-                      </span>
-                      <span className="block text-[12px] sm:text-[13.5px] font-semibold text-white/95 mt-0.5 leading-snug">
-                        {stat.label}
-                      </span>
-                    </div>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
-          <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
-        </section>
-
-        <HomeShowcase
-          lang={lang}
-          courses={courses}
-          onOpenClasses={() =>
-            user ? handleOpenPortal('student') : handleNavigate('routine')
-          }
-          onOpenResults={() => handleOpenPortal('student')}
-          onNavigate={handleNavigate}
-          onSelectCourse={setSelectedCourseForAdmission}
-        />
-
-        <AcademySections
-          lang={lang}
-          courses={courses}
-          liveClasses={liveClasses}
-          notices={notices}
-          teachers={teachers}
-          testimonials={testimonials}
-          faqs={faqs}
-          packages={packages}
-          articles={articles}
-          gallery={gallery}
-          policies={policies}
-          siteSettings={siteSettings}
-          user={user}
-          selectedCourseForAdmission={selectedCourseForAdmission}
-          onSelectCourseForAdmission={setSelectedCourseForAdmission}
-          onOpenAuth={() => handleOpenAuth('student')}
-          onJoinLiveClass={(cls) => setActiveLiveClass(cls)}
-          onNoticeClick={(n) => setActiveNotice(n)}
-          onReadArticle={(art) => setActiveArticle(art)}
-          onOpenLightbox={(item) => setActiveGalleryItem(item)}
-          onOpenPolicy={(slug) => setActivePolicySlug(slug)}
-          onOpenPortal={handleOpenPortal}
-          onNavigate={handleNavigate}
-        />
-        </>
-        )}
+        <div key={currentPath} className="animate-page-enter">
+          {renderActivePage()}
+        </div>
       </main>
+
+      <Footer
+        lang={lang}
+        policies={policies}
+        siteSettings={siteSettings}
+        user={user}
+        onOpenAuth={() => handleOpenAuth('student')}
+        onOpenPortal={handleOpenPortal}
+        onNavigatePath={navigateToPath}
+      />
 
       {/* Notice Detail Modal */}
       {activeNotice && (
@@ -762,7 +887,7 @@ function AppContent() {
           onClick={() => setActiveNotice(null)}
         >
           <div
-            className="animate-modal-in bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 border border-emerald-900/15 border-t-[4px] border-t-[#ebb834] shadow-xl relative"
+            className="animate-modal-in bg-white rounded-2xl max-w-lg w-full p-6 sm:p-7 border border-emerald-900/15 border-t-[3px] border-t-[#D4AF37] shadow-xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -775,29 +900,23 @@ function AppContent() {
             </button>
             <p className="text-[12.5px] font-bold text-[#a80c24] mb-1">
               {activeNotice.isUrgent
-                ? lang === 'en'
-                  ? 'Urgent Announcement'
-                  : 'জরুরি ঘোষণা'
-                : lang === 'en'
-                ? 'Academic Notice'
-                : 'একাডেমিক নোটিশ'}{' '}
+                ? isEn ? 'Urgent Announcement' : 'জরুরি ঘোষণা'
+                : isEn ? 'Academic Notice' : 'একাডেমিক নোটিশ'}{' '}
               · {activeNotice.dateLabel}
             </p>
-            <h3 className="text-[21px] font-bold text-[#122119] pr-8">
-              {lang === 'en' ? activeNotice.titleEn : activeNotice.titleBn}
+            <h3 className="text-[21px] font-bold text-[#25352E] pr-8">
+              {isEn ? activeNotice.titleEn : activeNotice.titleBn}
             </h3>
             <p className="text-[15px] text-slate-700 leading-[1.7] mt-4">
-              {lang === 'en'
-                ? activeNotice.contentEn || activeNotice.contentBn
-                : activeNotice.contentBn}
+              {isEn ? activeNotice.contentEn || activeNotice.contentBn : activeNotice.contentBn}
             </p>
             <div className="mt-6 flex justify-end">
               <button
                 type="button"
                 onClick={() => setActiveNotice(null)}
-                className="px-6 py-2 rounded-full bg-[#036635] text-white font-bold text-[14px] cursor-pointer"
+                className="px-6 py-2 rounded-full bg-[#064E3B] hover:bg-[#0B3D2E] text-white font-bold text-[14px] cursor-pointer transition-colors"
               >
-                {lang === 'en' ? 'Close' : 'বন্ধ করুন'}
+                {isEn ? 'Close' : 'বন্ধ করুন'}
               </button>
             </div>
           </div>
@@ -825,11 +944,11 @@ function AppContent() {
             setPortalInitialTab(mode);
             setPortalOpen(true);
           }}
-          onGoToAdmission={() => handleNavigate('admission')}
+          onGoToAdmission={() => navigateToPath('/admission/')}
         />
       )}
 
-      {/* Reader Modals for Articles, Gallery Lightbox, and Official Policies */}
+      {/* Reader Modals */}
       {activeArticle && (
         <ArticleReaderModal
           article={activeArticle}
@@ -882,13 +1001,13 @@ function AppContent() {
           onClose={() => setPortalOpen(false)}
         />
       )}
-      {/* Subtle Scroll-to-Top Helper (no pulsing dots) */}
+
       {showScrollTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label={lang === 'en' ? 'Back to top' : 'উপরে ফিরুন'}
-          title={lang === 'en' ? 'Back to top' : 'উপরে ফিরুন'}
+          aria-label={isEn ? 'Back to top' : 'উপরে ফিরুন'}
+          title={isEn ? 'Back to top' : 'উপরে ফিরুন'}
           className="fixed bottom-5 right-5 z-30 w-10 h-10 rounded-full bg-[#036635] hover:bg-[#024523] text-[#f5df98] border border-[#ebb834]/50 shadow-lg flex items-center justify-center transition-transform duration-200 hover:-translate-y-0.5 cursor-pointer"
         >
           <ArrowUp className="w-4 h-4" />

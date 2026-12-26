@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {
+  getRedirectTarget,
   getRouteByPath,
   normalizePathname,
   PUBLIC_ROUTES,
@@ -33,16 +34,12 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ so root-relative URLs still resolve in production builds.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
+          if (error) return;
           const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
@@ -51,9 +48,9 @@ export default defineConfig(() => {
           }
         },
       },
-      // Generates unique static SEO HTML pages for every valid public route,
-      // writes dist/404.html and dist/sitemap.xml, and enforces real HTTP 404s
-      // + XML content-type headers in dev and preview servers.
+      // Generates unique static SEO HTML pages for all 31 canonical routes,
+      // writes dist/404.html and dist/sitemap.xml, enforces HTTP 301 redirects
+      // (legacy slugs + non-trailing-slash -> trailing-slash), and returns real HTTP 404s.
       {
         name: 'seo-pages-and-404',
         transformIndexHtml: {
@@ -80,7 +77,8 @@ export default defineConfig(() => {
             if (route.path === '/') {
               fs.writeFileSync(baseIndexPath, routeHtml, 'utf-8');
             } else {
-              const routeDir = path.join(distDir, route.path.slice(1));
+              const relDir = route.path.replace(/^\/+|\/+$/g, '');
+              const routeDir = path.join(distDir, relDir);
               fs.mkdirSync(routeDir, {recursive: true});
               fs.writeFileSync(path.join(routeDir, 'index.html'), routeHtml, 'utf-8');
             }
@@ -123,17 +121,17 @@ export default defineConfig(() => {
               return;
             }
 
-            const normalized = normalizePathname(rawPathname);
-            const matchedRoute = getRouteByPath(normalized);
+            // 301 Redirect legacy slugs & non-trailing-slash URLs to canonical trailing-slash paths
+            const redirectTarget = getRedirectTarget(rawPathname);
+            if (redirectTarget && redirectTarget !== rawPathname) {
+              res.statusCode = 301;
+              res.setHeader('Location', redirectTarget);
+              res.end();
+              return;
+            }
 
+            const matchedRoute = getRouteByPath(normalizePathname(rawPathname));
             if (matchedRoute) {
-              // Redirect trailing-slash sub-route (e.g. /courses/ -> /courses) to avoid duplicate URLs
-              if (rawPathname.length > 1 && rawPathname.endsWith('/')) {
-                res.statusCode = 301;
-                res.setHeader('Location', matchedRoute.path);
-                res.end();
-                return;
-              }
               next();
               return;
             }
@@ -146,7 +144,6 @@ export default defineConfig(() => {
               return;
             }
 
-            // Return real HTTP 404 with branded 404.html instead of homepage
             const template = fs.existsSync(rootIndexPath)
               ? fs.readFileSync(rootIndexPath, 'utf-8')
               : '<!doctype html><html><body><h1>404 - Page Not Found</h1></body></html>';
@@ -184,20 +181,21 @@ export default defineConfig(() => {
               return;
             }
 
-            const normalized = normalizePathname(rawPathname);
-            const matchedRoute = getRouteByPath(normalized);
+            const redirectTarget = getRedirectTarget(rawPathname);
+            if (redirectTarget && redirectTarget !== rawPathname) {
+              res.statusCode = 301;
+              res.setHeader('Location', redirectTarget);
+              res.end();
+              return;
+            }
 
+            const matchedRoute = getRouteByPath(normalizePathname(rawPathname));
             if (matchedRoute) {
-              if (rawPathname.length > 1 && rawPathname.endsWith('/')) {
-                res.statusCode = 301;
-                res.setHeader('Location', matchedRoute.path);
-                res.end();
-                return;
-              }
+              const relDir = matchedRoute.path.replace(/^\/+|\/+$/g, '');
               const targetHtml =
                 matchedRoute.path === '/'
                   ? path.join(distDir, 'index.html')
-                  : path.join(distDir, matchedRoute.path.slice(1), 'index.html');
+                  : path.join(distDir, relDir, 'index.html');
               if (fs.existsSync(targetHtml)) {
                 res.statusCode = 200;
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -221,8 +219,6 @@ export default defineConfig(() => {
         },
       },
     ],
-    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
-    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
@@ -233,10 +229,7 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

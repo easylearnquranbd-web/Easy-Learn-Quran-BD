@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
 import {
@@ -283,13 +284,123 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
+  const handlePasswordReset = async (target: 'student' | 'admin') => {
+    setError('');
+    setInfoMsg('');
+
+    const raw = (target === 'admin' ? adminEmail : studentIdentifier).trim();
+    if (!raw) {
+      setError(
+        isEn
+          ? target === 'admin'
+            ? 'Please enter your admin email first.'
+            : 'Please enter your registered email address first.'
+          : target === 'admin'
+          ? 'প্রথমে এডমিন ইমেইল ঠিকানাটি লিখুন।'
+          : 'প্রথমে আপনার নিবন্ধিত ইমেইল ঠিকানাটি লিখুন।'
+      );
+      return;
+    }
+
+    if (!raw.includes('@')) {
+      setInfoMsg(
+        isEn
+          ? 'Student User ID accounts (e.g. ELQBD-...) do not have a personal inbox. Please contact Academy Admin via WhatsApp/helpline to reset your password.'
+          : 'ইউজার আইডি অ্যাকাউন্টে (যেমন ELQBD-...) ব্যক্তিগত ইমেইল ইনবক্স নেই। পাসওয়ার্ড রিসেট করতে অনুগ্রহ করে একাডেমি এডমিনের সাথে হোয়াটসঅ্যাপ বা হেল্পলাইনে যোগাযোগ করুন।'
+      );
+      return;
+    }
+
+    const email = raw.toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError(
+        isEn
+          ? 'Please enter a valid email address to receive the reset link.'
+          : 'রিসেট লিংক পেতে একটি সঠিক ইমেইল ঠিকানা লিখুন।'
+      );
+      return;
+    }
+
+    if (target === 'admin' && email !== ADMIN_EMAIL.toLowerCase()) {
+      setError(
+        isEn
+          ? 'Password reset in Admin mode is restricted to the authorized admin email.'
+          : 'এডমিন মোডে শুধুমাত্র অনুমোদিত এডমিন ইমেইলের জন্যই পাসওয়ার্ড রিসেট করা যাবে।'
+      );
+      return;
+    }
+
+    if (target === 'student' && email === ADMIN_EMAIL.toLowerCase()) {
+      setError(
+        isEn
+          ? 'Please switch to the Admin tab to reset the admin password.'
+          : 'এডমিন পাসওয়ার্ড রিসেট করতে উপরের “এডমিন লগইন” ট্যাবে যান।'
+      );
+      return;
+    }
+
+    if (email.endsWith('@students.easylearnquranbd.app')) {
+      setInfoMsg(
+        isEn
+          ? 'This is a Student ID login address without an inbox. Please contact Academy Admin to reset your password.'
+          : 'এটি ইউজার আইডি ভিত্তিক অভ্যন্তরীণ ঠিকানা। পাসওয়ার্ড রিসেট করতে অনুগ্রহ করে একাডেমি এডমিনের সাথে যোগাযোগ করুন।'
+      );
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      setInfoMsg(
+        isEn
+          ? 'If an account exists for this email, a password reset link has been sent. Please check your inbox and spam folder.'
+          : 'এই ইমেইলে অ্যাকাউন্ট থাকলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। অনুগ্রহ করে ইনবক্স ও স্প্যাম ফোল্ডার চেক করুন।'
+      );
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/invalid-email') {
+        setError(isEn ? 'Please enter a valid email address.' : 'সঠিক ইমেইল ঠিকানা লিখুন।');
+      } else if (code === 'auth/too-many-requests') {
+        setError(
+          isEn
+            ? 'Too many reset requests. Please wait a few minutes and try again.'
+            : 'অতিরিক্ত অনুরোধ পাঠানো হয়েছে। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setError(
+          isEn
+            ? 'Network error. Please check your internet connection.'
+            : 'ইন্টারনেট সংযোগে সমস্যা হয়েছে। পুনরায় চেষ্টা করুন।'
+        );
+      } else if (code === 'auth/user-not-found') {
+        // Avoid user enumeration by showing the same generic confirmation message.
+        setInfoMsg(
+          isEn
+            ? 'If an account exists for this email, a password reset link has been sent. Please check your inbox and spam folder.'
+            : 'এই ইমেইলে অ্যাকাউন্ট থাকলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। অনুগ্রহ করে ইনবক্স ও স্প্যাম ফোল্ডার চেক করুন।'
+        );
+      } else {
+        setError(
+          isEn
+            ? 'Could not send reset email right now. Please try again later.'
+            : 'এই মুহূর্তে রিসেট ইমেইল পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।'
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#011c0e]/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#0B3D2E]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="animate-modal-in w-full max-w-[480px] max-h-[94dvh] overflow-y-auto bg-white rounded-2xl border border-emerald-900/15 shadow-2xl my-auto"
+        className="animate-modal-in w-full max-w-[480px] max-h-[94dvh] overflow-y-auto bg-white rounded-2xl border border-[#064E3B]/15 shadow-2xl my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Brand Top Header */}
@@ -306,7 +417,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Emerald Header + Gold Divider */}
-        <div className="relative bg-gradient-to-r from-[#013118] via-[#024a25] to-[#013118] text-white px-6 py-4 overflow-hidden">
+        <div className="relative bg-gradient-to-r from-[#0B3D2E] via-[#064E3B] to-[#0B3D2E] text-white px-6 py-4 overflow-hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-70"
@@ -316,7 +427,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <h3 className="text-[19px] font-bold">
                 {isEn ? 'Unified Login Portal' : 'একাডেমি লগইন প্যানেল'}
               </h3>
-              <p className="text-[12.5px] text-[#f5cb4f] mt-0.5">
+              <p className="text-[12.5px] text-[#E9D8A6] mt-0.5">
                 {mode === 'student'
                   ? isEn
                     ? 'Student Panel · Email or User ID & Password'
@@ -326,7 +437,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   : 'অ্যাডমিন প্যানেল · সম্পূর্ণ ওয়েবসাইট নিয়ন্ত্রণ'}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#f8da6d] to-[#d49d1e] text-[#013118] flex items-center justify-center shadow-sm shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E9D8A6] to-[#D4AF37] text-[#0B3D2E] flex items-center justify-center shadow-sm shrink-0">
               {mode === 'student' ? (
                 <GraduationCap className="w-5 h-5" />
               ) : (
@@ -340,7 +451,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* Unified Role Switcher Tabs */}
         <div className="px-6 pt-5">
           <div
-            className="grid grid-cols-2 gap-1.5 p-1 bg-[#f0f5f1] border border-emerald-900/10 rounded-xl"
+            className="grid grid-cols-2 gap-1.5 p-1 bg-[#EAF3EE] border border-[#064E3B]/10 rounded-xl"
             role="tablist"
             aria-label={isEn ? 'Select login role' : 'লগইন ধরন নির্বাচন করুন'}
           >
@@ -351,8 +462,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               onClick={() => switchMode('student')}
               className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-[13.5px] font-bold transition-all cursor-pointer ${
                 mode === 'student'
-                  ? 'bg-gradient-to-r from-[#024d27] to-[#036635] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-[#024523]'
+                  ? 'bg-gradient-to-r from-[#0B3D2E] to-[#064E3B] text-white shadow-sm'
+                  : 'text-[#25352E]/80 hover:text-[#064E3B]'
               }`}
             >
               <GraduationCap className="w-4 h-4 shrink-0" />
@@ -366,7 +477,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-[13.5px] font-bold transition-all cursor-pointer ${
                 mode === 'admin'
                   ? 'bg-gradient-to-r from-[#a80c24] to-[#82081b] text-white shadow-sm'
-                  : 'text-slate-600 hover:text-[#a80c24]'
+                  : 'text-[#25352E]/80 hover:text-[#a80c24]'
               }`}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -379,18 +490,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="p-6">
           {mode === 'student' ? (
             <form onSubmit={handleStudentLogin} className="space-y-4">
-              <p className="text-[13px] text-slate-600 leading-relaxed bg-[#f4faf5] border border-emerald-900/10 rounded-xl px-3.5 py-2.5">
+              <p className="text-[13px] text-[#25352E] leading-relaxed bg-[#EAF3EE]/75 border border-[#064E3B]/10 rounded-xl px-3.5 py-2.5">
                 {isEn
                   ? 'Sign in with your admission Email or Admin-provided Student User ID and Password to view your progress, attendance, and live classes.'
                   : 'ভর্তির সময় ব্যবহৃত ইমেইল অথবা একাডেমি এডমিন প্রদত্ত ইউজার আইডি ও পাসওয়ার্ড দিয়ে লগইন করে প্রোগ্রেস, উপস্থিতি ও লাইভ ক্লাস দেখুন।'}
               </p>
 
               <div>
-                <label className="block text-[13px] font-bold text-[#122119] mb-1.5">
+                <label className="block text-[13px] font-bold text-[#25352E] mb-1.5">
                   {isEn ? 'Email or Student User ID' : 'ইমেইল অথবা ইউজার আইডি'}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-[#036635] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <User className="w-4 h-4 text-[#064E3B] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
@@ -398,17 +509,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={studentIdentifier}
                     onChange={(e) => setStudentIdentifier(e.target.value)}
                     placeholder={isEn ? 'you@gmail.com or ELQBD-1001' : 'example@gmail.com অথবা ELQBD-1001'}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:ring-2 focus:ring-[#036635]/15 focus:outline-none text-[14.5px] font-medium"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F8FAF7] border border-slate-200 focus:border-[#064E3B] focus:ring-2 focus:ring-[#064E3B]/15 focus:outline-none text-[14.5px] font-medium text-[#25352E]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[13px] font-bold text-[#122119] mb-1.5">
-                  {isEn ? 'Password' : 'পাসওয়ার্ড (Password)'}
-                </label>
+                <div className="flex items-center justify-between mb-1.5 gap-2">
+                  <label className="block text-[13px] font-bold text-[#25352E]">
+                    {isEn ? 'Password' : 'পাসওয়ার্ড (Password)'}
+                  </label>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handlePasswordReset('student')}
+                    className="text-[12px] font-semibold text-[#064E3B] hover:text-[#0B3D2E] hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    {isEn ? 'Forgot password?' : 'পাসওয়ার্ড ভুলে গেছেন?'}
+                  </button>
+                </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#036635] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#064E3B] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type={showStudentPass ? 'text' : 'password'}
                     required
@@ -416,12 +537,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={studentPassword}
                     onChange={(e) => setStudentPassword(e.target.value)}
                     placeholder={isEn ? 'Enter your password' : 'আপনার পাসওয়ার্ড লিখুন'}
-                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:ring-2 focus:ring-[#036635]/15 focus:outline-none text-[14.5px]"
+                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-[#F8FAF7] border border-slate-200 focus:border-[#064E3B] focus:ring-2 focus:ring-[#064E3B]/15 focus:outline-none text-[14.5px] text-[#25352E]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowStudentPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#036635] cursor-pointer p-1"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#064E3B] cursor-pointer p-1"
                     aria-label={showStudentPass ? 'Hide password' : 'Show password'}
                   >
                     {showStudentPass ? (
@@ -436,9 +557,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-gradient-to-r from-[#024d27] to-[#036635] hover:from-[#01391c] hover:to-[#024d27] text-white font-bold text-[15px] shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-gradient-to-r from-[#0B3D2E] to-[#064E3B] hover:from-[#064E3B] hover:to-[#0B3D2E] text-white font-bold text-[15px] shadow-sm transition-all cursor-pointer disabled:opacity-60"
               >
-                <KeyRound className="w-4 h-4 text-[#f5cb4f]" />
+                <KeyRound className="w-4 h-4 text-[#E9D8A6]" />
                 {loading
                   ? isEn
                     ? 'Signing in...'
@@ -494,9 +615,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[13px] font-bold text-[#122119] mb-1.5">
-                  {isEn ? 'Password' : 'পাসওয়ার্ড'}
-                </label>
+                <div className="flex items-center justify-between mb-1.5 gap-2">
+                  <label className="block text-[13px] font-bold text-[#25352E]">
+                    {isEn ? 'Password' : 'পাসওয়ার্ড'}
+                  </label>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handlePasswordReset('admin')}
+                    className="text-[12px] font-semibold text-[#a80c24] hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    {isEn ? 'Forgot password?' : 'পাসওয়ার্ড ভুলে গেছেন?'}
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-[#a80c24] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -506,7 +637,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
                     placeholder={isEn ? 'Enter admin password' : 'এডমিন পাসওয়ার্ড লিখুন'}
-                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#a80c24] focus:ring-2 focus:ring-[#a80c24]/15 focus:outline-none text-[14.5px]"
+                    className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-[#F8FAF7] border border-slate-200 focus:border-[#a80c24] focus:ring-2 focus:ring-[#a80c24]/15 focus:outline-none text-[14.5px] text-[#25352E]"
                   />
                   <button
                     type="button"
@@ -549,9 +680,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           )}
 
           {infoMsg && (
-            <div className="mt-4 rounded-xl bg-[#f2faf4] border border-[#036635]/25 px-3.5 py-3 text-[13px] font-medium text-[#024523] space-y-2.5">
+            <div className="mt-4 rounded-xl bg-[#EAF3EE] border border-[#064E3B]/25 px-3.5 py-3 text-[13px] font-medium text-[#0B3D2E] space-y-2.5">
               <div className="flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#036635]" />
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#064E3B]" />
                 <span>{infoMsg}</span>
               </div>
               {mode === 'admin' && auth.currentUser && !auth.currentUser.emailVerified && (
@@ -560,7 +691,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={handleCheckVerification}
-                    className="px-3.5 py-1.5 rounded-full bg-[#036635] hover:bg-[#024523] text-white text-[12px] font-bold cursor-pointer disabled:opacity-60"
+                    className="px-3.5 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#0B3D2E] text-white text-[12px] font-bold cursor-pointer disabled:opacity-60"
                   >
                     {isEn
                       ? 'I Verified — Open Admin Dashboard'
@@ -570,7 +701,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={handleResendVerification}
-                    className="px-3 py-1.5 rounded-full border border-[#036635]/30 text-[#024523] hover:bg-white text-[12px] font-semibold cursor-pointer disabled:opacity-60"
+                    className="px-3 py-1.5 rounded-full border border-[#064E3B]/30 text-[#0B3D2E] hover:bg-white text-[12px] font-semibold cursor-pointer disabled:opacity-60"
                   >
                     {isEn ? 'Resend Email' : 'পুনরায় লিংক পাঠান'}
                   </button>
@@ -579,8 +710,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           )}
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[12px] text-slate-500">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#036635]" />
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[12px] text-[#25352E]/70">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#064E3B]" />
             <span>
               {isEn
                 ? 'Protected with Firebase Authentication & Role Rules'

@@ -1,6 +1,13 @@
 import {
+  ACADEMY_EMAIL,
+  ACADEMY_FACEBOOK,
+  ACADEMY_FOUNDED,
+  ACADEMY_FOUNDER_BN,
+  ACADEMY_FOUNDER_EN,
+  ACADEMY_INSTAGRAM,
   ACADEMY_NAME_BN,
   ACADEMY_NAME_EN,
+  ACADEMY_WHATSAPP_DISPLAY,
   getCanonicalUrl,
   PUBLIC_ROUTES,
   SITE_ORIGIN,
@@ -52,23 +59,23 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
       url: homeUrl,
       logo: logoUrl,
       image: ogBannerUrl,
-      description: PUBLIC_ROUTES[0].descriptionBn,
-      foundingDate: '2020',
+      description: PUBLIC_ROUTES[0].descriptionEn,
+      foundingDate: ACADEMY_FOUNDED,
       founder: {
         '@type': 'Person',
-        name: 'S. M. Nazmul Hasan',
-        alternateName: 'এস. এম. নাজমুল হাসান',
+        name: ACADEMY_FOUNDER_EN,
+        alternateName: ACADEMY_FOUNDER_BN,
         jobTitle: 'Founder & Director',
       },
-      email: 'easylearnquranbd@gmail.com',
-      telephone: '+8801518-494454',
+      email: ACADEMY_EMAIL,
+      telephone: ACADEMY_WHATSAPP_DISPLAY,
       areaServed: 'Worldwide',
       availableLanguage: ['Bengali', 'English', 'Arabic'],
       contactPoint: [
         {
           '@type': 'ContactPoint',
-          telephone: '+8801518-494454',
-          email: 'easylearnquranbd@gmail.com',
+          telephone: ACADEMY_WHATSAPP_DISPLAY,
+          email: ACADEMY_EMAIL,
           contactType: 'customer support',
           areaServed: 'Worldwide',
           availableLanguage: ['Bengali', 'English', 'Arabic'],
@@ -79,10 +86,7 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
         addressLocality: 'Dhaka',
         addressCountry: 'BD',
       },
-      sameAs: [
-        'https://www.facebook.com/Easylearnquranbd',
-        'https://www.instagram.com/easylearnquranbd',
-      ],
+      sameAs: [ACADEMY_FACEBOOK, ACADEMY_INSTAGRAM],
     },
     {
       '@type': 'WebSite',
@@ -106,22 +110,57 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
       inLanguage: 'bn',
     });
 
+    const items: Record<string, unknown>[] = [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: homeUrl },
+    ];
+    if (route.parentPath && route.parentEn) {
+      items.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: route.parentEn,
+        item: `${SITE_ORIGIN}${route.parentPath}`,
+      });
+    }
+    items.push({
+      '@type': 'ListItem',
+      position: items.length + 1,
+      name: route.breadcrumbEn,
+      item: canonicalUrl,
+    });
     graph.push({
       '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Home',
-          item: homeUrl,
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: route.breadcrumbEn,
-          item: canonicalUrl,
-        },
-      ],
+      itemListElement: items,
+    });
+  }
+
+  if (route.kind === 'course-detail') {
+    graph.push({
+      '@type': 'Course',
+      name: route.breadcrumbEn,
+      description: route.descriptionEn,
+      url: canonicalUrl,
+      provider: {
+        '@type': 'EducationalOrganization',
+        name: ACADEMY_NAME_EN,
+        sameAs: homeUrl,
+      },
+      hasCourseInstance: {
+        '@type': 'CourseInstance',
+        courseMode: 'online',
+      },
+    });
+  }
+
+  if (route.kind === 'blog-article') {
+    graph.push({
+      '@type': 'BlogPosting',
+      headline: route.titleEn,
+      description: route.descriptionEn,
+      url: canonicalUrl,
+      mainEntityOfPage: canonicalUrl,
+      author: { '@type': 'Organization', name: ACADEMY_NAME_EN },
+      publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+      image: ogBannerUrl,
     });
   }
 
@@ -133,7 +172,10 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
 
 function buildNoscriptBlock(route: PublicRouteDef): string {
   const navLinks = PUBLIC_ROUTES.map(
-    (r) => `<li><a href="${escapeHtml(r.path)}">${escapeHtml(r.breadcrumbBn)} (${escapeHtml(r.breadcrumbEn)})</a></li>`
+    (r) =>
+      `<li><a href="${escapeHtml(r.path)}">${escapeHtml(r.breadcrumbBn)} (${escapeHtml(
+        r.breadcrumbEn
+      )})</a></li>`
   ).join('\n          ');
   const highlights = route.noscriptHighlights
     .map((item) => `<li>${escapeHtml(item)}</li>`)
@@ -173,11 +215,15 @@ export function injectRouteSeoHtml(templateHtml: string, route: PublicRouteDef):
     `<link rel="canonical" href="${urlEsc}" />`
   );
   html = html.replace(
+    /<meta\s+property="og:type"\s+content="[^"]*"\s*\/>/,
+    `<meta property="og:type" content="${route.kind === 'blog-article' ? 'article' : 'website'}" />`
+  );
+  html = html.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
     `<meta property="og:url" content="${urlEsc}" />`
   );
   html = html.replace(
-    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
+    /<meta\s+property="og:title"\s+content="[\s\S]*?"\s*\/>/,
     `<meta property="og:title" content="${titleEsc}" />`
   );
   html = html.replace(
@@ -189,7 +235,7 @@ export function injectRouteSeoHtml(templateHtml: string, route: PublicRouteDef):
     `<meta name="twitter:url" content="${urlEsc}" />`
   );
   html = html.replace(
-    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
+    /<meta\s+name="twitter:title"\s+content="[\s\S]*?"\s*\/>/,
     `<meta name="twitter:title" content="${titleEsc}" />`
   );
   html = html.replace(
@@ -205,9 +251,14 @@ export function injectRouteSeoHtml(templateHtml: string, route: PublicRouteDef):
 }
 
 export function build404Html(templateHtml: string): string {
-  const navLinks = PUBLIC_ROUTES.map(
-    (r) => `<li><a href="${escapeHtml(r.path)}">${escapeHtml(r.breadcrumbBn)} — ${escapeHtml(r.breadcrumbEn)}</a></li>`
-  ).join('\n          ');
+  const navLinks = PUBLIC_ROUTES.filter((r) => r.kind === 'home' || r.kind === 'section')
+    .map(
+      (r) =>
+        `<li><a href="${escapeHtml(r.path)}">${escapeHtml(r.breadcrumbBn)} — ${escapeHtml(
+          r.breadcrumbEn
+        )}</a></li>`
+    )
+    .join('\n          ');
 
   let html = templateHtml;
   html = html.replace(
@@ -216,13 +267,14 @@ export function build404Html(templateHtml: string): string {
   );
   html = html.replace(
     /<meta\s+name="description"\s+content="[\s\S]*?"\s*\/>/,
-    `<meta name="description" content="The requested page could not be found on ${escapeHtml(ACADEMY_NAME_EN)}." />`
+    `<meta name="description" content="The requested page could not be found on ${escapeHtml(
+      ACADEMY_NAME_EN
+    )}." />`
   );
   html = html.replace(
     /<meta\s+name="robots"\s+content="[^"]*"\s*\/>/,
     `<meta name="robots" content="noindex, nofollow" />`
   );
-  // Remove canonical and OG URL tags on 404 so invalid paths never claim homepage canonical
   html = html.replace(/\s*<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/, '');
   html = html.replace(/\s*<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/, '');
   html = html.replace(/\s*<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/>/, '');

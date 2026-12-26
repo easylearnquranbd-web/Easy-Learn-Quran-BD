@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import {
+  AlertCircle,
   Award,
   Bell,
   BookOpen,
@@ -43,6 +44,7 @@ import {
   Newspaper,
   Plus,
   Radio,
+  RefreshCw,
   Search,
   Settings,
   ShieldCheck,
@@ -187,9 +189,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [studentSearch, setStudentSearch] = useState('');
   const [admissionSearch, setAdmissionSearch] = useState('');
   const [admissionFilter, setAdmissionFilter] = useState<'all' | AdmissionStatus>('all');
+  const [loadError, setLoadError] = useState('');
   const [inquiryFilter, setInquiryFilter] = useState<'all' | 'open' | 'resolved'>('all');
+  const [inquirySearch, setInquirySearch] = useState('');
   const [trialFilter, setTrialFilter] = useState<'all' | TrialStatus>('all');
+  const [trialSearch, setTrialSearch] = useState('');
   const [joinFilter, setJoinFilter] = useState<'all' | JoinStatus>('all');
+  const [joinSearch, setJoinSearch] = useState('');
   const [trialNoteDraft, setTrialNoteDraft] = useState<Record<string, string>>({});
   const [trialTimeDraft, setTrialTimeDraft] = useState<Record<string, string>>({});
   const [joinNoteDraft, setJoinNoteDraft] = useState<Record<string, string>>({});
@@ -462,6 +468,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const loadAdminData = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [usersSnap, admSnap, progSnap, inqSnap, trialSnap, joinSnap] = await Promise.all([
         getDocs(query(collection(db, 'users'), limit(100))),
@@ -494,12 +501,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       );
     } catch (err) {
       console.error('Admin data fetch error:', err);
-      notify(
-        isEn
-          ? 'Could not load some admin records. Verify your Admin session is verified.'
-          : 'কিছু অ্যাডমিন ডাটা লোড হয়নি। অনুগ্রহ করে আপনার অ্যাডমিন ইমেইল ভেরিফাই করা আছে কি না যাচাই করুন।',
-        'err'
-      );
+      const errMsg = isEn
+        ? 'Could not load some admin records. Please verify your Admin session and retry.'
+        : 'কিছু অ্যাডমিন ডাটা লোড হয়নি। অনুগ্রহ করে আপনার অ্যাডমিন ইমেইল ভেরিফাই করা আছে কি না যাচাই করে পুনরায় চেষ্টা করুন।';
+      setLoadError(errMsg);
+      notify(errMsg, 'err');
     } finally {
       setLoading(false);
     }
@@ -2248,24 +2254,156 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }, [admissions, admissionFilter, admissionSearch]);
 
   const filteredInquiries = useMemo(() => {
-    if (inquiryFilter === 'all') return inquiries;
-    return inquiries.filter((i) => i.status === inquiryFilter);
-  }, [inquiries, inquiryFilter]);
+    const q = inquirySearch.trim().toLowerCase();
+    return inquiries.filter((i) => {
+      if (inquiryFilter !== 'all' && i.status !== inquiryFilter) return false;
+      if (!q) return true;
+      return (
+        i.name.toLowerCase().includes(q) ||
+        i.email.toLowerCase().includes(q) ||
+        (i.phone || '').toLowerCase().includes(q) ||
+        (i.subject || '').toLowerCase().includes(q) ||
+        i.message.toLowerCase().includes(q)
+      );
+    });
+  }, [inquiries, inquiryFilter, inquirySearch]);
 
   const filteredTrials = useMemo(() => {
-    if (trialFilter === 'all') return trialBookings;
-    return trialBookings.filter((t) => t.status === trialFilter);
-  }, [trialBookings, trialFilter]);
+    const q = trialSearch.trim().toLowerCase();
+    return trialBookings.filter((t) => {
+      if (trialFilter !== 'all' && t.status !== trialFilter) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.email.toLowerCase().includes(q) ||
+        t.phone.toLowerCase().includes(q) ||
+        t.courseTitle.toLowerCase().includes(q) ||
+        t.country.toLowerCase().includes(q)
+      );
+    });
+  }, [trialBookings, trialFilter, trialSearch]);
 
   const filteredJoins = useMemo(() => {
-    if (joinFilter === 'all') return joinApplications;
-    return joinApplications.filter((j) => j.status === joinFilter);
-  }, [joinApplications, joinFilter]);
+    const q = joinSearch.trim().toLowerCase();
+    return joinApplications.filter((j) => {
+      if (joinFilter !== 'all' && j.status !== joinFilter) return false;
+      if (!q) return true;
+      return (
+        j.fullName.toLowerCase().includes(q) ||
+        j.email.toLowerCase().includes(q) ||
+        j.phone.toLowerCase().includes(q) ||
+        j.qualification.toLowerCase().includes(q) ||
+        j.country.toLowerCase().includes(q)
+      );
+    });
+  }, [joinApplications, joinFilter, joinSearch]);
 
+  const activeStudentsCount = students.filter((s) => s.accountStatus !== 'suspended').length;
+  const suspendedStudentsCount = students.filter((s) => s.accountStatus === 'suspended').length;
   const pendingAdmissionsCount = admissions.filter((a) => a.status === 'pending').length;
   const openInquiriesCount = inquiries.filter((i) => i.status === 'open').length;
   const pendingTrialsCount = trialBookings.filter((t) => t.status === 'pending').length;
   const pendingJoinsCount = joinApplications.filter((j) => j.status === 'pending').length;
+
+  const courseEnrollmentStats = useMemo(() => {
+    const map = new Map<string, { students: number; pendingAdmissions: number }>();
+    students.forEach((st) => {
+      const key = (st.courseTitle || (isEn ? 'Unassigned' : 'অনির্ধারিত')).trim();
+      const prev = map.get(key) || { students: 0, pendingAdmissions: 0 };
+      map.set(key, { ...prev, students: prev.students + 1 });
+    });
+    admissions
+      .filter((a) => a.status === 'pending')
+      .forEach((adm) => {
+        const key = (adm.courseTitle || (isEn ? 'General' : 'সাধারণ')).trim();
+        const prev = map.get(key) || { students: 0, pendingAdmissions: 0 };
+        map.set(key, { ...prev, pendingAdmissions: prev.pendingAdmissions + 1 });
+      });
+    return Array.from(map.entries())
+      .map(([title, counts]) => ({ title, ...counts }))
+      .sort((a, b) => b.students + b.pendingAdmissions - (a.students + a.pendingAdmissions))
+      .slice(0, 6);
+  }, [students, admissions, isEn]);
+
+  const recentActivities = useMemo(() => {
+    const toMs = (val: unknown): number => {
+      if (!val || typeof val !== 'object') return 0;
+      if ('toMillis' in val && typeof (val as { toMillis?: unknown }).toMillis === 'function') {
+        return Number((val as { toMillis: () => number }).toMillis()) || 0;
+      }
+      if ('seconds' in val && typeof (val as { seconds?: unknown }).seconds === 'number') {
+        return (val as { seconds: number }).seconds * 1000;
+      }
+      return 0;
+    };
+
+    const items: {
+      id: string;
+      tab: AdminTab;
+      kindBn: string;
+      kindEn: string;
+      title: string;
+      detail: string;
+      status: string;
+      ts: number;
+    }[] = [];
+
+    const getCreatedAt = (docObj: unknown): number => {
+      if (!docObj || typeof docObj !== 'object' || !('createdAt' in docObj)) return 0;
+      return toMs((docObj as { createdAt?: unknown }).createdAt);
+    };
+
+    admissions.slice(0, 6).forEach((a) => {
+      items.push({
+        id: `adm-${a.id}`,
+        tab: 'admissions',
+        kindBn: 'ভর্তি আবেদন',
+        kindEn: 'Admission',
+        title: a.studentName,
+        detail: a.courseTitle,
+        status: a.status,
+        ts: getCreatedAt(a),
+      });
+    });
+    trialBookings.slice(0, 6).forEach((t) => {
+      items.push({
+        id: `trial-${t.id}`,
+        tab: 'trials',
+        kindBn: 'ফ্রি ট্রায়াল',
+        kindEn: 'Free Trial',
+        title: t.name,
+        detail: t.courseTitle,
+        status: t.status,
+        ts: getCreatedAt(t),
+      });
+    });
+    joinApplications.slice(0, 4).forEach((j) => {
+      items.push({
+        id: `join-${j.id}`,
+        tab: 'joins',
+        kindBn: 'যুক্ত আবেদন',
+        kindEn: 'Join Request',
+        title: j.fullName,
+        detail: j.qualification,
+        status: j.status,
+        ts: getCreatedAt(j),
+      });
+    });
+    inquiries.slice(0, 4).forEach((i) => {
+      items.push({
+        id: `inq-${i.id}`,
+        tab: 'inquiries',
+        kindBn: 'বার্তা',
+        kindEn: 'Message',
+        title: i.name,
+        detail: i.subject || i.message.slice(0, 48),
+        status: i.status,
+        ts: getCreatedAt(i),
+      });
+    });
+
+    return items.sort((a, b) => b.ts - a.ts).slice(0, 8);
+  }, [admissions, trialBookings, joinApplications, inquiries]);
 
   const navItems: {
     id: AdminTab;
@@ -2328,28 +2466,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const inputCls =
-    'w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:ring-2 focus:ring-[#036635]/10 focus:outline-none text-[13.5px]';
+    'w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 focus:border-[#064E3B] focus:ring-2 focus:ring-[#064E3B]/10 focus:outline-none text-[13.5px] text-[#25352E]';
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#011f10]/85 backdrop-blur-sm flex items-center justify-center p-1 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#0B3D2E]/85 backdrop-blur-sm flex items-center justify-center p-1 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[1380px] h-[96dvh] sm:h-[92vh] bg-[#f4f7f4] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-[#ebb834]/30 flex"
+        className="w-full max-w-[1380px] h-[96dvh] sm:h-[92vh] bg-[#F8FAF7] rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-[#D4AF37]/30 flex"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Desktop Emerald Sidebar */}
-        <aside className="hidden lg:flex flex-col w-[278px] shrink-0 bg-gradient-to-b from-[#012e17] via-[#024523] to-[#012512] text-white border-r border-[#ebb834]/25">
+        <aside className="hidden lg:flex flex-col w-[278px] shrink-0 bg-gradient-to-b from-[#0B3D2E] via-[#064E3B] to-[#0B3D2E] text-white border-r border-[#D4AF37]/25">
           <div className="p-3.5 border-b border-white/10">
             <div className="bg-white rounded-xl px-2 py-1.5 shadow-sm">
               <AcademyLogo className="w-full h-auto" />
             </div>
-            <div className="mt-3 flex items-center gap-2 text-[12px] text-[#f5cb4f] font-bold">
+            <div className="mt-3 flex items-center gap-2 text-[12px] text-[#E9D8A6] font-bold">
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>{isEn ? 'Executive Admin Console' : 'মাস্টার এডমিন কনসোল'}</span>
             </div>
-            <p className="text-[11.5px] text-white/70 truncate mt-0.5">{user.email}</p>
+            <p className="text-[11.5px] text-white/75 truncate mt-0.5">{user.email}</p>
           </div>
 
           <nav className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -2366,7 +2504,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13.5px] font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-[#ebb834] to-[#d9a220] text-[#0b2015] shadow-sm font-bold'
+                      ? 'bg-gradient-to-r from-[#D4AF37] to-[#E9D8A6] text-[#0B3D2E] shadow-sm font-bold'
                       : 'text-white/85 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -2377,7 +2515,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   {typeof item.badge === 'number' && item.badge > 0 && (
                     <span
                       className={`text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
-                        isActive ? 'bg-[#013118] text-[#f5cb4f]' : 'bg-[#a80c24] text-white'
+                        isActive ? 'bg-[#0B3D2E] text-[#E9D8A6]' : 'bg-[#a80c24] text-white'
                       }`}
                     >
                       {item.badge}
@@ -2413,15 +2551,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top Bar */}
-          <header className="bg-white border-b border-emerald-900/12 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
+          <header className="bg-white border-b border-[#064E3B]/12 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
-              <h2 className="text-[18px] sm:text-[21px] font-bold text-[#102319] truncate">
+              <h2 className="text-[18px] sm:text-[21px] font-bold text-[#25352E] truncate">
                 {(() => {
                   const found = navItems.find((n) => n.id === activeTab);
                   return found ? (isEn ? found.labelEn : found.labelBn) : 'Admin';
                 })()}
               </h2>
-              <p className="text-[12px] text-slate-500 truncate">
+              <p className="text-[12px] text-[#25352E]/65 truncate">
                 {isEn
                   ? 'Changes save directly to Firestore and update the live site immediately'
                   : 'যেকোনো পরিবর্তন সংরক্ষণ করলেই মূল ওয়েবসাইটে সাথে সাথে আপডেট হবে'}
@@ -2430,9 +2568,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                onClick={async () => {
+                  await Promise.all([loadAdminData(), onRefreshPublicData()]);
+                }}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#EAF3EE] hover:bg-[#064E3B]/15 text-[#064E3B] text-[12.5px] font-bold cursor-pointer disabled:opacity-60"
+                title={isEn ? 'Refresh live data' : 'তথ্য রিফ্রেশ করুন'}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <span className="hidden md:inline">{isEn ? 'Refresh' : 'রিফ্রেশ'}</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleSeedAllData}
                 disabled={loading}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-[#ebb834] to-[#dfa621] text-[#102319] text-[12.5px] font-bold cursor-pointer hover:brightness-95 disabled:opacity-60"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E9D8A6] text-[#0B3D2E] text-[12.5px] font-bold cursor-pointer hover:brightness-95 disabled:opacity-60"
               >
                 <Database className="w-3.5 h-3.5" />
                 {isEn ? 'Seed All Defaults' : 'প্রাথমিক সব ডাটা লোড'}
@@ -2441,10 +2591,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={onSwitchToStudentView}
-                  className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#036635] text-white text-[12px] font-bold cursor-pointer"
+                  className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#064E3B] text-white text-[12px] font-bold cursor-pointer"
                   title={isEn ? 'Student View' : 'শিক্ষার্থী ভিউ'}
                 >
-                  <GraduationCap className="w-3.5 h-3.5 text-[#f5cb4f]" />
+                  <GraduationCap className="w-3.5 h-3.5 text-[#E9D8A6]" />
                   <span className="hidden sm:inline">{isEn ? 'Student View' : 'শিক্ষার্থী ভিউ'}</span>
                 </button>
               )}
@@ -2459,7 +2609,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-full hover:bg-slate-100 text-slate-700 cursor-pointer"
+                className="p-2 rounded-full hover:bg-slate-100 text-[#25352E] cursor-pointer"
                 aria-label="Close dashboard"
               >
                 <X className="w-5 h-5" />
@@ -2468,7 +2618,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </header>
 
           {/* Mobile & Tablet Horizontal Tabs */}
-          <div className="lg:hidden bg-[#024523] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+          <div className="lg:hidden bg-[#0B3D2E] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -2482,7 +2632,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-[#ebb834] text-[#0b2015] font-bold'
+                      ? 'bg-[#D4AF37] text-[#0B3D2E] font-bold'
                       : 'text-white/85 hover:bg-white/10'
                   }`}
                 >
@@ -2498,15 +2648,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div
               className={`px-6 py-2.5 text-[13.5px] font-semibold flex items-center justify-between gap-2 shrink-0 ${
                 toast.type === 'ok'
-                  ? 'bg-[#036635] text-white'
+                  ? 'bg-[#064E3B] text-white'
                   : 'bg-[#a80c24] text-white'
               }`}
             >
               <span className="flex items-center gap-2">
                 {toast.type === 'ok' ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#f5cb4f]" />
+                  <CheckCircle2 className="w-4 h-4 text-[#E9D8A6]" />
                 ) : (
-                  <XCircle className="w-4 h-4 text-[#f5cb4f]" />
+                  <XCircle className="w-4 h-4 text-[#E9D8A6]" />
                 )}
                 {toast.msg}
               </span>
@@ -2522,23 +2672,118 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Body Content */}
           <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 space-y-5 sm:space-y-6">
+            {loadError && (
+              <div className="rounded-xl bg-[#fdf2f3] border border-[#a80c24]/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#a80c24]">
+                <span className="flex items-center gap-2 font-medium">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {loadError}
+                </span>
+                <button
+                  type="button"
+                  onClick={loadAdminData}
+                  disabled={loading}
+                  className="px-3.5 py-1.5 rounded-full bg-[#a80c24] text-white text-[12px] font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {isEn ? 'Retry' : 'আবার চেষ্টা করুন'}
+                </button>
+              </div>
+            )}
+
             {/* 1. OVERVIEW */}
             {activeTab === 'overview' && (
               <div className="space-y-6">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
                   {[
-                    { label: 'মোট শিক্ষার্থী (আইডি)', val: students.length, color: 'text-[#036635]', icon: Users, tab: 'students' as AdminTab },
-                    { label: 'অপেক্ষমাণ ভর্তি আবেদন', val: pendingAdmissionsCount, color: 'text-[#a80c24]', icon: GraduationCap, tab: 'admissions' as AdminTab },
-                    { label: 'চলমান কোর্সসমূহ', val: courses.length, color: 'text-[#024523]', icon: BookOpen, tab: 'courses' as AdminTab },
-                    { label: 'লাইভ ক্লাস ও রুটিন', val: liveClasses.length, color: 'text-[#b57d07]', icon: Radio, tab: 'classes' as AdminTab },
-                    { label: 'প্রকাশিত নোটিশ', val: notices.length, color: 'text-[#036635]', icon: Bell, tab: 'notices' as AdminTab },
-                    { label: 'শিক্ষক প্যানেল', val: teachers.length, color: 'text-[#024523]', icon: UserCheck, tab: 'teachers' as AdminTab },
-                    { label: 'সাধারণ জিজ্ঞাসা (FAQ)', val: faqs.length, color: 'text-[#b57d07]', icon: HelpCircle, tab: 'faqs' as AdminTab },
-                    { label: 'অপঠিত / খোলা বার্তা', val: openInquiriesCount, color: 'text-[#a80c24]', icon: Inbox, tab: 'inquiries' as AdminTab },
-                    { label: 'অপেক্ষমাণ ট্রায়াল বুকিং', val: pendingTrialsCount, color: 'text-[#b57d07]', icon: CalendarCheck, tab: 'trials' as AdminTab },
-                    { label: 'শিক্ষক/সহযোগী আবেদন', val: pendingJoinsCount, color: 'text-[#a80c24]', icon: HeartHandshake, tab: 'joins' as AdminTab },
-                    { label: 'ফি ও প্যাকেজ কার্ড', val: packages.length, color: 'text-[#036635]', icon: Layers, tab: 'packages' as AdminTab },
-                    { label: 'ব্লগ ও রিসোর্স', val: articles.length, color: 'text-[#024523]', icon: Newspaper, tab: 'articles' as AdminTab },
+                    {
+                      label: isEn ? 'Active Students' : 'সক্রিয় শিক্ষার্থী',
+                      val: activeStudentsCount,
+                      sub:
+                        suspendedStudentsCount > 0
+                          ? isEn
+                            ? `${suspendedStudentsCount} suspended`
+                            : `${suspendedStudentsCount} স্থগিত`
+                          : undefined,
+                      color: 'text-[#064E3B]',
+                      icon: UserCheck,
+                      tab: 'students' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Total Students' : 'মোট শিক্ষার্থী (আইডি)',
+                      val: students.length,
+                      color: 'text-[#0B3D2E]',
+                      icon: Users,
+                      tab: 'students' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Pending Admissions' : 'অপেক্ষমাণ ভর্তি আবেদন',
+                      val: pendingAdmissionsCount,
+                      color: 'text-[#a80c24]',
+                      icon: GraduationCap,
+                      tab: 'admissions' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Pending Free Trials' : 'অপেক্ষমাণ ট্রায়াল বুকিং',
+                      val: pendingTrialsCount,
+                      color: 'text-[#8c660e]',
+                      icon: CalendarCheck,
+                      tab: 'trials' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Open Messages' : 'অপঠিত / খোলা বার্তা',
+                      val: openInquiriesCount,
+                      color: 'text-[#a80c24]',
+                      icon: Inbox,
+                      tab: 'inquiries' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Join Requests' : 'শিক্ষক/সহযোগী আবেদন',
+                      val: pendingJoinsCount,
+                      color: 'text-[#8c660e]',
+                      icon: HeartHandshake,
+                      tab: 'joins' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Active Courses' : 'চলমান কোর্সসমূহ',
+                      val: courses.length,
+                      color: 'text-[#064E3B]',
+                      icon: BookOpen,
+                      tab: 'courses' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Teachers' : 'শিক্ষক প্যানেল',
+                      val: teachers.length,
+                      color: 'text-[#0B3D2E]',
+                      icon: Users,
+                      tab: 'teachers' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Live Classes' : 'লাইভ ক্লাস ও রুটিন',
+                      val: liveClasses.length,
+                      color: 'text-[#8c660e]',
+                      icon: Radio,
+                      tab: 'classes' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Published Notices' : 'প্রকাশিত নোটিশ',
+                      val: notices.length,
+                      color: 'text-[#064E3B]',
+                      icon: Bell,
+                      tab: 'notices' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Fee Packages' : 'ফি ও প্যাকেজ কার্ড',
+                      val: packages.length,
+                      color: 'text-[#064E3B]',
+                      icon: Layers,
+                      tab: 'packages' as AdminTab,
+                    },
+                    {
+                      label: isEn ? 'Blog Articles' : 'ব্লগ ও রিসোর্স',
+                      val: articles.length,
+                      color: 'text-[#0B3D2E]',
+                      icon: Newspaper,
+                      tab: 'articles' as AdminTab,
+                    },
                   ].map((card) => {
                     const Icon = card.icon;
                     return (
@@ -2546,63 +2791,154 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         key={card.label}
                         type="button"
                         onClick={() => setActiveTab(card.tab)}
-                        className="text-left bg-white rounded-2xl p-5 border border-emerald-900/10 border-t-[3px] border-t-[#ebb834] hover:border-[#036635]/40 hover:shadow-md transition-all cursor-pointer"
+                        className="text-left bg-white rounded-2xl p-4 sm:p-5 border border-[#064E3B]/10 border-t-[3px] border-t-[#D4AF37] hover:border-[#064E3B]/40 hover:shadow-md transition-all cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12.5px] font-semibold text-slate-500">
+                          <span className="text-[12.5px] font-semibold text-[#25352E]/70">
                             {card.label}
                           </span>
-                          <Icon className={`w-4.5 h-4.5 ${card.color}`} />
+                          <Icon className={`w-4.5 h-4.5 shrink-0 ${card.color}`} />
                         </div>
-                        <p className={`text-[30px] font-bold tabular-nums mt-2 ${card.color}`}>
+                        <p className={`text-[28px] sm:text-[30px] font-bold tabular-nums mt-2 ${card.color}`}>
                           {card.val}
                         </p>
+                        {card.sub && (
+                          <p className="text-[11.5px] font-medium text-[#a80c24] mt-0.5">
+                            {card.sub}
+                          </p>
+                        )}
                       </button>
                     );
                   })}
                 </div>
 
+                {/* Real Data Course Summary & Recent Activity */}
+                <div className="grid lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-5 bg-white rounded-2xl p-5 border border-[#064E3B]/10">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <h3 className="text-[15.5px] font-bold text-[#25352E]">
+                        {isEn ? 'Course Enrollment Summary' : 'কোর্সভিত্তিক শিক্ষার্থী সারসংক্ষেপ'}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('courses')}
+                        className="text-[12px] font-bold text-[#064E3B] hover:underline cursor-pointer"
+                      >
+                        {isEn ? 'Manage' : 'পরিচালনা'}
+                      </button>
+                    </div>
+                    {courseEnrollmentStats.length === 0 ? (
+                      <p className="text-[13px] text-[#25352E]/65 bg-[#EAF3EE]/60 rounded-xl px-3.5 py-4">
+                        {isEn
+                          ? 'No student enrollments or pending admissions recorded yet.'
+                          : 'এখনো কোনো শিক্ষার্থী বা অপেক্ষমাণ ভর্তি রেকর্ড পাওয়া যায়নি।'}
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {courseEnrollmentStats.map((row) => (
+                          <div
+                            key={row.title}
+                            className="flex items-center justify-between gap-3 rounded-xl bg-[#F8FAF7] border border-[#064E3B]/8 px-3.5 py-2.5"
+                          >
+                            <span className="text-[13px] font-semibold text-[#25352E] truncate">
+                              {row.title}
+                            </span>
+                            <span className="flex items-center gap-1.5 shrink-0 text-[11.5px] font-bold tabular-nums">
+                              <span className="px-2 py-0.5 rounded-full bg-[#EAF3EE] text-[#064E3B]">
+                                {row.students} {isEn ? 'enrolled' : 'জন'}
+                              </span>
+                              {row.pendingAdmissions > 0 && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#E9D8A6]/60 text-[#5c4308]">
+                                  +{row.pendingAdmissions}
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="lg:col-span-7 bg-white rounded-2xl p-5 border border-[#064E3B]/10">
+                    <h3 className="text-[15.5px] font-bold text-[#25352E] mb-3">
+                      {isEn ? 'Recent Activity Queue' : 'সাম্প্রতিক কার্যক্রম'}
+                    </h3>
+                    {recentActivities.length === 0 ? (
+                      <p className="text-[13px] text-[#25352E]/65 bg-[#EAF3EE]/60 rounded-xl px-3.5 py-4">
+                        {isEn
+                          ? 'No recent admissions, trials, join applications, or contact messages yet.'
+                          : 'এখনো কোনো সাম্প্রতিক ভর্তি আবেদন, ফ্রি ট্রায়াল, শিক্ষক আবেদন বা বার্তা নেই।'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-[#064E3B]/8">
+                        {recentActivities.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setActiveTab(item.tab)}
+                            className="w-full py-2.5 px-2 -mx-2 rounded-lg hover:bg-[#EAF3EE]/55 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-[13.5px] font-bold text-[#25352E] truncate">
+                                {item.title}
+                              </p>
+                              <p className="text-[12px] text-[#25352E]/65 truncate">
+                                {isEn ? item.kindEn : item.kindBn} · {item.detail}
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EAF3EE] text-[#064E3B] shrink-0 capitalize">
+                              {item.status}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* Quick Actions */}
-                <div className="bg-gradient-to-r from-[#013118] via-[#03592e] to-[#013118] rounded-2xl p-6 text-white border border-[#ebb834]/35">
-                  <h3 className="text-[17px] font-bold text-[#f5cb4f] mb-1">
-                    দ্রুত নিয়ন্ত্রণ প্যানেল (Quick Actions)
+                <div className="bg-gradient-to-r from-[#0B3D2E] via-[#064E3B] to-[#0B3D2E] rounded-2xl p-6 text-white border border-[#D4AF37]/35">
+                  <h3 className="text-[17px] font-bold text-[#E9D8A6] mb-1">
+                    {isEn ? 'Quick Actions' : 'দ্রুত নিয়ন্ত্রণ প্যানেল (Quick Actions)'}
                   </h3>
-                  <p className="text-[13px] text-white/80 mb-4">
-                    এক ক্লিকে নতুন শিক্ষার্থী ইউজার আইডি তৈরি, ওয়েবসাইটের সকল লেখা পরিবর্তন অথবা কোর্স/নোটিশ পরিচালনা করুন।
+                  <p className="text-[13px] text-white/85 mb-4">
+                    {isEn
+                      ? 'Create a student User ID, update homepage settings, publish notices, or review pending requests in one click.'
+                      : 'এক ক্লিকে নতুন শিক্ষার্থী ইউজার আইডি তৈরি, ওয়েবসাইটের সকল লেখা পরিবর্তন অথবা কোর্স/নোটিশ পরিচালনা করুন।'}
                   </p>
                   <div className="flex flex-wrap gap-2.5">
                     <button
                       type="button"
                       onClick={() => setActiveTab('students')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#ebb834] text-[#0c2015] text-[13px] font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D4AF37] hover:bg-[#E9D8A6] text-[#0B3D2E] text-[13px] font-bold cursor-pointer transition-colors"
                     >
                       <UserPlus className="w-4 h-4" />
-                      নতুন শিক্ষার্থী আইডি তৈরি
+                      {isEn ? 'Create Student ID' : 'নতুন শিক্ষার্থী আইডি তৈরি'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('site')}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-[13px] font-semibold cursor-pointer"
                     >
-                      <Globe className="w-4 h-4 text-[#f5cb4f]" />
-                      হোমপেজ ও যোগাযোগ সেটিংস
+                      <Globe className="w-4 h-4 text-[#E9D8A6]" />
+                      {isEn ? 'Site & Contact Settings' : 'হোমপেজ ও যোগাযোগ সেটিংস'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('notices')}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-[13px] font-semibold cursor-pointer"
                     >
-                      <Bell className="w-4 h-4 text-[#f5cb4f]" />
-                      নতুন নোটিশ প্রকাশ
+                      <Bell className="w-4 h-4 text-[#E9D8A6]" />
+                      {isEn ? 'Publish Notice' : 'নতুন নোটিশ প্রকাশ'}
                     </button>
                     <button
                       type="button"
                       onClick={handleSeedAllData}
                       disabled={loading}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#a80c24] hover:bg-[#8c0a1e] text-white text-[13px] font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#a80c24] hover:bg-[#8c0a1e] text-white text-[13px] font-bold cursor-pointer disabled:opacity-60"
                     >
                       <Database className="w-4 h-4" />
-                      সকল প্রাথমিক ডাটা লোড করুন
+                      {isEn ? 'Seed Default Content' : 'সকল প্রাথমিক ডাটা লোড করুন'}
                     </button>
                   </div>
                 </div>
@@ -3833,21 +4169,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* 12. INQUIRIES / MESSAGES */}
             {activeTab === 'inquiries' && (
               <div className="space-y-4">
-                <div className="flex items-center gap-1.5">
-                  {(['all', 'open', 'resolved'] as const).map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setInquiryFilter(status)}
-                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
-                        inquiryFilter === status
-                          ? 'bg-[#036635] text-white'
-                          : 'bg-white text-slate-600 border border-slate-200'
-                      }`}
-                    >
-                      {status === 'all' ? 'সব' : status === 'open' ? 'নতুন / খোলা' : 'সমাধানকৃত'}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(['all', 'open', 'resolved'] as const).map((status) => (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => setInquiryFilter(status)}
+                        className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
+                          inquiryFilter === status
+                            ? 'bg-[#064E3B] text-white'
+                            : 'bg-white text-[#25352E] border border-slate-200'
+                        }`}
+                      >
+                        {status === 'all'
+                          ? isEn ? 'All' : 'সব'
+                          : status === 'open'
+                          ? isEn ? 'Open' : 'নতুন / খোলা'
+                          : isEn ? 'Resolved' : 'সমাধানকৃত'}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-[#064E3B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={inquirySearch}
+                      onChange={(e) => setInquirySearch(e.target.value)}
+                      placeholder={isEn ? 'Search messages...' : 'বার্তা খুঁজুন...'}
+                      className="w-full pl-8 pr-3 py-1.5 rounded-full bg-white border border-slate-200 focus:border-[#064E3B] focus:outline-none text-[12.5px]"
+                    />
+                  </div>
                 </div>
 
                 {filteredInquiries.length === 0 ? (
@@ -4185,21 +4536,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* ==================== FREE TRIAL BOOKINGS ==================== */}
             {activeTab === 'trials' && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-1.5">
-                  {(['all', 'pending', 'scheduled', 'completed', 'cancelled'] as const).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setTrialFilter(st)}
-                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
-                        trialFilter === st
-                          ? 'bg-[#036635] text-white'
-                          : 'bg-white border border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {st === 'all' ? 'সকল' : st === 'pending' ? 'অপেক্ষমাণ' : st === 'scheduled' ? 'নির্ধারিত' : st === 'completed' ? 'সম্পন্ন' : 'বাতিল'}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['all', 'pending', 'scheduled', 'completed', 'cancelled'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setTrialFilter(st)}
+                        className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
+                          trialFilter === st
+                            ? 'bg-[#064E3B] text-white'
+                            : 'bg-white border border-slate-200 text-[#25352E]'
+                        }`}
+                      >
+                        {st === 'all'
+                          ? isEn ? 'All' : 'সকল'
+                          : st === 'pending'
+                          ? isEn ? 'Pending' : 'অপেক্ষমাণ'
+                          : st === 'scheduled'
+                          ? isEn ? 'Scheduled' : 'নির্ধারিত'
+                          : st === 'completed'
+                          ? isEn ? 'Completed' : 'সম্পন্ন'
+                          : isEn ? 'Cancelled' : 'বাতিল'}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-[#064E3B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={trialSearch}
+                      onChange={(e) => setTrialSearch(e.target.value)}
+                      placeholder={isEn ? 'Search trials...' : 'ট্রায়াল খুঁজুন...'}
+                      className="w-full pl-8 pr-3 py-1.5 rounded-full bg-white border border-slate-200 focus:border-[#064E3B] focus:outline-none text-[12.5px]"
+                    />
+                  </div>
                 </div>
 
                 {filteredTrials.length === 0 ? (
@@ -4290,21 +4660,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* ==================== JOIN US APPLICATIONS ==================== */}
             {activeTab === 'joins' && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-1.5">
-                  {(['all', 'pending', 'reviewed', 'accepted', 'rejected'] as const).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setJoinFilter(st)}
-                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
-                        joinFilter === st
-                          ? 'bg-[#036635] text-white'
-                          : 'bg-white border border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {st === 'all' ? 'সকল' : st === 'pending' ? 'অপেক্ষমাণ' : st === 'reviewed' ? 'পর্যালোচিত' : st === 'accepted' ? 'গৃহীত' : 'প্রত্যাখ্যাত'}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['all', 'pending', 'reviewed', 'accepted', 'rejected'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setJoinFilter(st)}
+                        className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-bold cursor-pointer ${
+                          joinFilter === st
+                            ? 'bg-[#064E3B] text-white'
+                            : 'bg-white border border-slate-200 text-[#25352E]'
+                        }`}
+                      >
+                        {st === 'all'
+                          ? isEn ? 'All' : 'সকল'
+                          : st === 'pending'
+                          ? isEn ? 'Pending' : 'অপেক্ষমাণ'
+                          : st === 'reviewed'
+                          ? isEn ? 'Reviewed' : 'পর্যালোচিত'
+                          : st === 'accepted'
+                          ? isEn ? 'Accepted' : 'গৃহীত'
+                          : isEn ? 'Rejected' : 'প্রত্যাখ্যাত'}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-[#064E3B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      value={joinSearch}
+                      onChange={(e) => setJoinSearch(e.target.value)}
+                      placeholder={isEn ? 'Search applications...' : 'আবেদন খুঁজুন...'}
+                      className="w-full pl-8 pr-3 py-1.5 rounded-full bg-white border border-slate-200 focus:border-[#064E3B] focus:outline-none text-[12.5px]"
+                    />
+                  </div>
                 </div>
 
                 {filteredJoins.length === 0 ? (

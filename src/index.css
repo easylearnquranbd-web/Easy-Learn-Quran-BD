@@ -5,18 +5,19 @@
   --font-arabic: "Amiri", "Traditional Arabic", serif;
   --font-english: "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif;
 
-  --color-academy-forest: #013118;
-  --color-academy-emerald: #036635;
-  --color-academy-emerald-deep: #024a25;
-  --color-academy-emerald-dark: #012512;
-  --color-academy-gold: #e5b83b;
-  --color-academy-gold-deep: #c4921a;
-  --color-academy-gold-soft: #f7e194;
+  /* Premium Islamic Brand Color System */
+  --color-academy-forest: #07291f;
+  --color-academy-emerald: #064e3b;
+  --color-academy-emerald-deep: #0b3d2e;
+  --color-academy-emerald-dark: #052119;
+  --color-academy-gold: #d4af37;
+  --color-academy-gold-deep: #b58d1e;
+  --color-academy-gold-soft: #e9d8a6;
   --color-academy-crimson: #9e0d24;
   --color-academy-crimson-dark: #7d081a;
-  --color-academy-ink: #102319;
-  --color-academy-cream: #f8f7f1;
-  --color-academy-sage: #f2f7f3;
+  --color-academy-ink: #25352e;
+  --color-academy-cream: #f8faf7;
+  --color-academy-sage: #eaf3ee;
 }
 
 @layer base {
@@ -29,12 +30,13 @@
   body {
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
-    color: #102319;
+    -moz-osx-font-smoothing: grayscale;
+    color: #25352e;
     background-color: #ffffff;
   }
 
   :focus-visible {
-    outline: 2px solid #036635;
+    outline: 2px solid #064e3b;
     outline-offset: 2px;
   }
 }
@@ -70,7 +72,7 @@
   align-items: center;
   gap: 3rem;
   white-space: nowrap;
-  animation: marqueeScroll 30s linear infinite;
+  animation: marqueeScroll 32s linear infinite;
 }
 
 .ticker-track.paused {
@@ -81,65 +83,65 @@
    Royal Islamic Geometric Patterns, Surfaces & Gold Accents
    ============================================================ */
 
-/* Refined 8-point Khatam geometric lattice for dark royal emerald sections */
+/* Refined 8-point Khatam geometric lattice for deep Islamic green sections */
 .islamic-lattice-dark {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76' viewBox='0 0 76 76'%3E%3Cg fill='none' stroke='%23e8c04d' stroke-opacity='0.12' stroke-width='0.85'%3E%3Cpath d='M38 5L47 29L71 38L47 47L38 71L29 47L5 38L29 29Z'/%3E%3Crect x='22' y='22' width='32' height='32' transform='rotate(45 38 38)'/%3E%3Ccircle cx='38' cy='38' r='8' stroke-opacity='0.09'/%3E%3Cpath d='M0 0L14 14M76 0L62 14M0 76L14 62M76 76L62 62' stroke-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76' viewBox='0 0 76 76'%3E%3Cg fill='none' stroke='%23d4af37' stroke-opacity='0.12' stroke-width='0.85'%3E%3Cpath d='M38 5L47 29L71 38L47 47L38 71L29 47L5 38L29 29Z'/%3E%3Crect x='22' y='22' width='32' height='32' transform='rotate(45 38 38)'/%3E%3Ccircle cx='38' cy='38' r='8' stroke-opacity='0.09'/%3E%3Cpath d='M0 0L14 14M76 0L62 14M0 76L14 62M76 76L62 62' stroke-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 76px 76px;
 }
 
-/* Ultra-serene Khatam filigree for pearl-ivory & sage light sections */
+/* Ultra-serene Khatam filigree for off-white & light-green editorial sections */
 .islamic-lattice-light {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cg fill='none' stroke='%23036635' stroke-opacity='0.052' stroke-width='0.85'%3E%3Cpath d='M44 6L53 35L82 44L53 53L44 82L35 53L6 44L35 35Z'/%3E%3Crect x='26' y='26' width='36' height='36' transform='rotate(45 44 44)'/%3E%3Ccircle cx='44' cy='44' r='6' stroke='%23c4921a' stroke-opacity='0.075'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Cg fill='none' stroke='%23064e3b' stroke-opacity='0.048' stroke-width='0.85'%3E%3Cpath d='M44 6L53 35L82 44L53 53L44 82L35 53L6 44L35 35Z'/%3E%3Crect x='26' y='26' width='36' height='36' transform='rotate(45 44 44)'/%3E%3Ccircle cx='44' cy='44' r='6' stroke='%23d4af37' stroke-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
   background-size: 88px 88px;
 }
 
-/* Royal velvet emerald background surface for showcase dark sections */
+/* Deep royal emerald background surface (#0B3D2E -> #064E3B) */
 .islamic-emerald-royal {
   background: radial-gradient(
       ellipse at 18% 0%,
-      rgba(229, 184, 59, 0.14),
+      rgba(212, 175, 55, 0.14),
       transparent 48%
     ),
     radial-gradient(
       ellipse at 86% 100%,
-      rgba(16, 128, 70, 0.28),
+      rgba(6, 78, 59, 0.35),
       transparent 52%
     ),
-    linear-gradient(155deg, #012814 0%, #024a25 52%, #012412 100%);
+    linear-gradient(155deg, #07291f 0%, #0b3d2e 48%, #064e3b 100%);
 }
 
-/* Warm alabaster-sage editorial surface */
+/* Warm off-white alabaster editorial surface (#F8FAF7) */
 .islamic-surface-pearl {
   background: radial-gradient(
       ellipse at 50% 0%,
-      rgba(229, 184, 59, 0.08),
+      rgba(212, 175, 55, 0.065),
       transparent 56%
     ),
-    linear-gradient(180deg, #faf8f0 0%, #f3f7f3 55%, #faf9f2 100%);
+    linear-gradient(180deg, #f8faf7 0%, #f3f7f4 55%, #f8faf7 100%);
 }
 
-/* Calm botanical sage editorial surface */
+/* Calm botanical light-green editorial surface (#EAF3EE) */
 .islamic-surface-sage {
   background: radial-gradient(
       ellipse at 10% 10%,
-      rgba(3, 102, 53, 0.055),
+      rgba(6, 78, 59, 0.05),
       transparent 45%
     ),
-    linear-gradient(180deg, #eef5ef 0%, #f6faf6 50%, #edf4ee 100%);
+    linear-gradient(180deg, #eaf3ee 0%, #f4f8f5 50%, #eaf3ee 100%);
 }
 
-/* Radiant antique-gold tapering divider with subtle center Khatam diamond */
+/* Subtle gold tapering divider with center Khatam diamond */
 .islamic-gold-bar {
   position: relative;
   height: 2px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(3, 102, 53, 0.35) 14%,
-    #c89620 38%,
-    #f6de86 50%,
-    #c89620 62%,
-    rgba(3, 102, 53, 0.35) 86%,
+    rgba(6, 78, 59, 0.28) 14%,
+    #b58d1e 38%,
+    #e9d8a6 50%,
+    #b58d1e 62%,
+    rgba(6, 78, 59, 0.28) 86%,
     transparent 100%
   );
 }
@@ -151,37 +153,74 @@
   left: 50%;
   width: 8px;
   height: 8px;
-  background: linear-gradient(135deg, #f8e49c, #c89620);
-  border: 1px solid #024a25;
+  background: linear-gradient(135deg, #e9d8a6, #d4af37);
+  border: 1px solid #0b3d2e;
   transform: translate(-50%, -50%) rotate(45deg);
   border-radius: 1px;
 }
 
-/* Subtle shimmering gold architectural border stripe */
+/* Subtle shimmering luxury-gold hairline stripe */
 .islamic-gold-stripe {
   background: linear-gradient(
     90deg,
-    #b58214 0%,
-    #e5b83b 25%,
-    #f9e69d 50%,
-    #e5b83b 75%,
-    #b58214 100%
+    #b58d1e 0%,
+    #d4af37 25%,
+    #e9d8a6 50%,
+    #d4af37 75%,
+    #b58d1e 100%
   );
   background-size: 220% 100%;
-  animation: goldLineFlow 11s linear infinite;
+  animation: goldLineFlow 12s linear infinite;
 }
 
-/* Delicate ambient golden glow orb for royal dark sections */
+/* Delicate ambient golden glow orb for dark emerald sections */
 .islamic-ambient-glow {
   position: absolute;
   pointer-events: none;
   border-radius: 9999px;
   background: radial-gradient(
     circle,
-    rgba(235, 192, 72, 0.16) 0%,
-    rgba(235, 192, 72, 0.04) 45%,
+    rgba(212, 175, 55, 0.16) 0%,
+    rgba(233, 216, 166, 0.04) 45%,
     transparent 72%
   );
+}
+
+/* Subtle nav hover underline indicator */
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #d4af37, #e9d8a6, #d4af37);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Smooth CSS Grid FAQ accordion transition (layout-safe) */
+.accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.24s ease;
+  opacity: 0;
+}
+
+.accordion-content[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-inner {
+  overflow: hidden;
 }
 
 /* ============================================================
@@ -202,14 +241,25 @@
     transform: scale(1) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.06) translate3d(-0.7%, -0.4%, 0);
+    transform: scale(1.055) translate3d(-0.6%, -0.35%, 0);
   }
 }
 
 @keyframes fadeUpSoft {
   0% {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageEnterSoft {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(0, 6px, 0);
   }
   100% {
     opacity: 1;
@@ -233,8 +283,8 @@
     opacity: 1;
   }
   50% {
-    transform: scale(1.14);
-    opacity: 0.78;
+    transform: scale(1.12);
+    opacity: 0.82;
   }
 }
 
@@ -244,7 +294,7 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(0, -12px, 0) scale(1.03);
+    transform: translate3d(0, -10px, 0) scale(1.025);
   }
 }
 
@@ -262,7 +312,7 @@
 @keyframes modalZoomIn {
   0% {
     opacity: 0;
-    transform: scale(0.96) translate3d(0, 10px, 0);
+    transform: scale(0.965) translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
@@ -271,28 +321,32 @@
 }
 
 .animate-hero-zoom {
-  animation: heroKenBurns 20s ease-in-out infinite alternate;
+  animation: heroKenBurns 22s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 .animate-fade-up {
-  animation: fadeUpSoft 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeUpSoft 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-fade-up-d1 {
-  animation: fadeUpSoft 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+  animation: fadeUpSoft 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
 }
 
 .animate-fade-up-d2 {
-  animation: fadeUpSoft 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
+  animation: fadeUpSoft 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both;
 }
 
 .animate-fade-up-d3 {
-  animation: fadeUpSoft 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+  animation: fadeUpSoft 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
 }
 
 .animate-fade-up-d4 {
-  animation: fadeUpSoft 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+  animation: fadeUpSoft 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+}
+
+.animate-page-enter {
+  animation: pageEnterSoft 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-live-soft {
@@ -305,35 +359,35 @@
 }
 
 .animate-accordion {
-  animation: accordionOpen 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: accordionOpen 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-modal-in {
-  animation: modalZoomIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modalZoomIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Scroll reveal variants — dignified architectural settling */
 .reveal-base {
   opacity: 0;
-  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
 .reveal-up {
-  transform: translate3d(0, 22px, 0);
+  transform: translate3d(0, 18px, 0);
 }
 
 .reveal-left {
-  transform: translate3d(-22px, 0, 0);
+  transform: translate3d(-18px, 0, 0);
 }
 
 .reveal-right {
-  transform: translate3d(22px, 0, 0);
+  transform: translate3d(18px, 0, 0);
 }
 
 .reveal-scale {
-  transform: scale(0.96) translate3d(0, 12px, 0);
+  transform: scale(0.97) translate3d(0, 10px, 0);
 }
 
 .reveal-base.reveal-visible {
@@ -341,27 +395,27 @@
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Dignified royal hover-lift with warm emerald/gold shadow & gentle inner sheen */
+/* Dignified hover-lift with soft emerald/gold shadow */
 .card-islamic-hover {
   position: relative;
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.28s ease;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.22s ease;
 }
 
 .card-islamic-hover:hover {
-  transform: translate3d(0, -5px, 0);
-  box-shadow: 0 22px 42px -18px rgba(1, 53, 27, 0.24),
-    0 6px 16px -6px rgba(200, 150, 32, 0.22);
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 20px 38px -18px rgba(6, 78, 59, 0.22),
+    0 6px 16px -6px rgba(212, 175, 55, 0.2);
 }
 
-/* Refined antique-gold sheen button */
+/* Refined luxury-gold sheen button */
 .btn-gold-shimmer {
   position: relative;
   overflow: hidden;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s ease,
-    background-color 0.22s ease;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .btn-gold-shimmer::after {
@@ -372,7 +426,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.52),
+    rgba(255, 255, 255, 0.48),
     transparent
   );
   transform: translateX(-140%) skewX(-18deg);
@@ -380,24 +434,32 @@
 }
 
 .btn-gold-shimmer:hover::after {
-  animation: sheenSweep 0.85s ease forwards;
+  animation: sheenSweep 0.8s ease forwards;
 }
 
 .btn-gold-shimmer:hover {
-  transform: translate3d(0, -1.5px, 0);
-  box-shadow: 0 12px 26px -10px rgba(229, 184, 59, 0.65);
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 10px 24px -10px rgba(212, 175, 55, 0.6);
+}
+
+.btn-gold-shimmer:active {
+  transform: translate3d(0, 0, 0);
 }
 
 /* Subtle crimson CTA hover elevation */
 .btn-crimson-hover {
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s ease,
-    background-color 0.22s ease;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .btn-crimson-hover:hover {
-  transform: translate3d(0, -1.5px, 0);
-  box-shadow: 0 12px 24px -10px rgba(158, 13, 36, 0.5);
+  transform: translate3d(0, -1px, 0);
+  box-shadow: 0 10px 22px -10px rgba(158, 13, 36, 0.45);
+}
+
+.btn-crimson-hover:active {
+  transform: translate3d(0, 0, 0);
 }
 
 /* Smooth GPU-composited scroll progress hairline inside sticky navbar */
@@ -419,6 +481,7 @@
   .animate-fade-up-d2,
   .animate-fade-up-d3,
   .animate-fade-up-d4,
+  .animate-page-enter,
   .animate-live-soft,
   .animate-float-gentle,
   .animate-accordion,
@@ -429,6 +492,14 @@
   .reveal-base {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
+  }
+
+  .accordion-content {
+    transition: none !important;
+  }
+
+  .nav-link-underline::after {
     transition: none !important;
   }
 

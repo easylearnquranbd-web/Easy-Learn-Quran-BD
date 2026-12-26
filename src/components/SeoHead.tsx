@@ -1,8 +1,17 @@
 import React, { useEffect } from 'react';
 import {
+  ACADEMY_EMAIL,
+  ACADEMY_FACEBOOK,
+  ACADEMY_FOUNDED,
+  ACADEMY_FOUNDER_BN,
+  ACADEMY_FOUNDER_EN,
+  ACADEMY_INSTAGRAM,
   ACADEMY_NAME_BN,
   ACADEMY_NAME_EN,
+  ACADEMY_WHATSAPP_DISPLAY,
+  getArticleHref,
   getCanonicalUrl,
+  getCourseDetailHref,
   PUBLIC_ROUTES,
   SITE_ORIGIN,
   type PublicRouteDef,
@@ -88,9 +97,9 @@ function safeHttpsUrl(raw: string | undefined, fallback: string): string {
 }
 
 /**
- * Syncs document title, meta description, robots indexing rules, canonical URL,
- * OpenGraph/Twitter social cards, and Schema.org JSON-LD for every public route
- * of Easy Learn Quran Bangladesh.
+ * Syncs document title, meta description, robots directives, canonical URL,
+ * OpenGraph/Twitter cards, honest Schema.org JSON-LD (zero fabricated ratings),
+ * and optional GA4 only if VITE_GA_MEASUREMENT_ID is explicitly provided.
  */
 export const SeoHead: React.FC<SeoHeadProps> = ({
   lang,
@@ -105,13 +114,30 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
   articles = [],
   faqs,
 }) => {
+  // Optional GA4 loader (only activates when user provides a real Measurement ID)
+  useEffect(() => {
+    const rawId = (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim();
+    if (!rawId || !/^G-[A-Z0-9]{6,15}$/i.test(rawId)) return;
+    if (document.getElementById('ga4-loader')) return;
+
+    const script = document.createElement('script');
+    script.id = 'ga4-loader';
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(rawId)}`;
+    document.head.appendChild(script);
+
+    const inline = document.createElement('script');
+    inline.id = 'ga4-init';
+    inline.textContent = `window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${rawId}');`;
+    document.head.appendChild(inline);
+  }, []);
+
   useEffect(() => {
     const origin = SITE_ORIGIN;
     const homeUrl = `${origin}/`;
     const logoUrl = `${origin}/assets/aistudio/Easy_Learn_Quran_BD_logo__1__d2c8d0c5.png`;
     const ogBannerUrl = `${origin}/assets/og-banner.jpg`;
 
-    // Private dashboards, login modals, and 404 pages are strictly excluded from indexing
     if (isNotFound || !activeRoute) {
       document.title = `404 — Page Not Found | ${ACADEMY_NAME_EN}`;
       upsertMetaTag(
@@ -135,11 +161,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 
     const route = activeRoute || PUBLIC_ROUTES[0];
     const title =
-      lang === 'en'
-        ? route.titleEn
-        : lang === 'ar'
-        ? route.titleAr
-        : route.titleBn;
+      lang === 'en' ? route.titleEn : lang === 'ar' ? route.titleAr : route.titleBn;
     const description =
       lang === 'en'
         ? route.descriptionEn
@@ -153,11 +175,23 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     upsertMetaTag('name', 'description', description);
     upsertLinkTag('canonical', canonicalUrl);
 
+    upsertMetaTag('property', 'og:type', route.kind === 'blog-article' ? 'article' : 'website');
     upsertMetaTag('property', 'og:url', canonicalUrl);
     upsertMetaTag('property', 'og:title', title);
     upsertMetaTag('property', 'og:description', description);
     upsertMetaTag('property', 'og:site_name', ACADEMY_NAME_EN);
     upsertMetaTag('property', 'og:locale', LOCALE_MAP[lang] || LOCALE_MAP.bn);
+    document.head
+      .querySelectorAll('meta[property="og:locale:alternate"]')
+      .forEach((el) => el.remove());
+    (['bn', 'en', 'ar'] as Language[])
+      .filter((code) => code !== lang)
+      .forEach((code) => {
+        const altMeta = document.createElement('meta');
+        altMeta.setAttribute('property', 'og:locale:alternate');
+        altMeta.setAttribute('content', LOCALE_MAP[code]);
+        document.head.appendChild(altMeta);
+      });
     upsertMetaTag('property', 'og:image', ogBannerUrl);
     upsertMetaTag('property', 'og:image:secure_url', ogBannerUrl);
     upsertMetaTag('property', 'og:image:type', 'image/jpeg');
@@ -169,24 +203,13 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     upsertMetaTag('name', 'twitter:image', ogBannerUrl);
     upsertMetaTag('name', 'twitter:image:alt', imageAlt);
 
-    const facebookUrl = safeHttpsUrl(
-      siteSettings.facebookUrl,
-      'https://www.facebook.com/Easylearnquranbd'
-    );
-    const instagramUrl = safeHttpsUrl(
-      siteSettings.instagramUrl,
-      'https://www.instagram.com/easylearnquranbd'
-    );
-    const founderNameEn =
-      (siteSettings.founderNameEn || '').trim() || 'S. M. Nazmul Hasan';
-    const founderNameBn =
-      (siteSettings.founderNameBn || '').trim() || 'এস. এম. নাজমুল হাসান';
-    const founderTitleEn =
-      (siteSettings.founderTitleEn || '').trim() || 'Founder & Director';
-    const phone = (siteSettings.helplinePhone || '+8801518-494454').trim();
-    const email = (
-      siteSettings.officialEmail || 'easylearnquranbd@gmail.com'
-    ).trim();
+    const facebookUrl = safeHttpsUrl(siteSettings.facebookUrl, ACADEMY_FACEBOOK);
+    const instagramUrl = safeHttpsUrl(siteSettings.instagramUrl, ACADEMY_INSTAGRAM);
+    const founderNameEn = (siteSettings.founderNameEn || '').trim() || ACADEMY_FOUNDER_EN;
+    const founderNameBn = (siteSettings.founderNameBn || '').trim() || ACADEMY_FOUNDER_BN;
+    const founderTitleEn = (siteSettings.founderTitleEn || '').trim() || 'Founder & Director';
+    const phone = (siteSettings.helplinePhone || ACADEMY_WHATSAPP_DISPLAY).trim();
+    const email = (siteSettings.officialEmail || ACADEMY_EMAIL).trim();
 
     const graph: Record<string, unknown>[] = [
       {
@@ -197,8 +220,8 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         url: homeUrl,
         logo: logoUrl,
         image: ogBannerUrl,
-        description: PUBLIC_ROUTES[0].descriptionBn,
-        foundingDate: '2020',
+        description: PUBLIC_ROUTES[0].descriptionEn,
+        foundingDate: ACADEMY_FOUNDED,
         founder: {
           '@type': 'Person',
           name: lang === 'bn' ? founderNameBn : founderNameEn,
@@ -215,20 +238,6 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
             contactType: 'customer support',
             areaServed: 'Worldwide',
             availableLanguage: ['Bengali', 'English', 'Arabic'],
-            hoursAvailable: {
-              '@type': 'OpeningHoursSpecification',
-              dayOfWeek: [
-                'Saturday',
-                'Sunday',
-                'Monday',
-                'Tuesday',
-                'Wednesday',
-                'Thursday',
-                'Friday',
-              ],
-              opens: '00:00',
-              closes: '23:59',
-            },
           },
         ],
         areaServed: 'Worldwide',
@@ -246,9 +255,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         name: `${ACADEMY_NAME_EN} | ${ACADEMY_NAME_BN}`,
         url: homeUrl,
         inLanguage: ['bn', 'en', 'ar'],
-        publisher: {
-          '@id': `${origin}/#organization`,
-        },
+        publisher: { '@id': `${origin}/#organization` },
       },
     ];
 
@@ -264,22 +271,66 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         inLanguage: lang,
       });
 
+      const breadcrumbItems: Record<string, unknown>[] = [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: lang === 'en' ? 'Home' : 'মূল পাতা',
+          item: homeUrl,
+        },
+      ];
+      if (route.parentPath && route.parentEn) {
+        breadcrumbItems.push({
+          '@type': 'ListItem',
+          position: 2,
+          name: lang === 'en' ? route.parentEn : route.parentBn || route.parentEn,
+          item: `${origin}${route.parentPath}`,
+        });
+      }
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: breadcrumbItems.length + 1,
+        name: lang === 'en' ? route.breadcrumbEn : route.breadcrumbBn,
+        item: canonicalUrl,
+      });
       graph.push({
         '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: lang === 'en' ? 'Home' : 'মূল পাতা',
-            item: homeUrl,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: lang === 'en' ? route.breadcrumbEn : route.breadcrumbBn,
-            item: canonicalUrl,
-          },
-        ],
+        itemListElement: breadcrumbItems,
+      });
+    }
+
+    if (route.kind === 'course-detail') {
+      graph.push({
+        '@type': 'Course',
+        name: lang === 'en' ? route.breadcrumbEn : route.breadcrumbBn,
+        description,
+        url: canonicalUrl,
+        provider: {
+          '@type': 'EducationalOrganization',
+          name: ACADEMY_NAME_EN,
+          sameAs: homeUrl,
+        },
+        hasCourseInstance: {
+          '@type': 'CourseInstance',
+          courseMode: 'online',
+        },
+      });
+    }
+
+    if (route.kind === 'blog-article') {
+      graph.push({
+        '@type': 'BlogPosting',
+        headline: title,
+        description,
+        url: canonicalUrl,
+        mainEntityOfPage: canonicalUrl,
+        inLanguage: lang,
+        author: {
+          '@type': 'Organization',
+          name: ACADEMY_NAME_EN,
+        },
+        publisher: { '@id': `${origin}/#organization` },
+        image: ogBannerUrl,
       });
     }
 
@@ -287,7 +338,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       graph.push({
         '@type': 'ItemList',
         name: lang === 'en' ? 'Online Quran Courses' : 'অনলাইন কুরআন কোর্সসমূহ',
-        url: `${origin}/courses`,
+        url: `${origin}/courses/`,
         itemListElement: courses.slice(0, 12).map((course, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
@@ -298,16 +349,13 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
               lang === 'en'
                 ? course.descriptionEn || course.descriptionBn
                 : course.descriptionBn,
+            url: `${origin}${getCourseDetailHref(course.id)}`,
             provider: {
               '@type': 'EducationalOrganization',
               name: ACADEMY_NAME_EN,
               sameAs: homeUrl,
             },
             inLanguage: lang,
-            hasCourseInstance: {
-              '@type': 'CourseInstance',
-              courseMode: 'online',
-            },
           },
         })),
       });
@@ -316,8 +364,8 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     if ((route.key === 'home' || route.key === 'teachers') && teachers.length > 0) {
       graph.push({
         '@type': 'ItemList',
-        name: lang === 'en' ? 'Qualified Teachers & Muallimah' : 'আমাদের শিক্ষকবৃন্দ',
-        url: `${origin}/teachers`,
+        name: lang === 'en' ? 'Teachers & Muallimah' : 'আমাদের শিক্ষকবৃন্দ',
+        url: `${origin}/teachers/`,
         itemListElement: teachers.slice(0, 12).map((teacher, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
@@ -334,11 +382,8 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     if ((route.key === 'home' || route.key === 'packages') && packages.length > 0) {
       graph.push({
         '@type': 'OfferCatalog',
-        name:
-          lang === 'en'
-            ? 'Study Packages & Trial Class'
-            : 'কোর্স ফি ও প্যাকেজসমূহ',
-        url: `${origin}/fees`,
+        name: lang === 'en' ? 'Study Packages & Trial Class' : 'কোর্স ফি ও প্যাকেজসমূহ',
+        url: `${origin}/course-fees/`,
         itemListElement: packages.slice(0, 8).map((pkg) => ({
           '@type': 'Offer',
           name: lang === 'en' ? pkg.titleEn : pkg.titleBn,
@@ -346,7 +391,6 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
             lang === 'en'
               ? pkg.subtitleEn || pkg.classesPerWeekEn
               : pkg.subtitleBn || pkg.classesPerWeekBn,
-          availability: 'https://schema.org/InStock',
           seller: { '@id': `${origin}/#organization` },
         })),
       });
@@ -355,10 +399,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     if (route.key === 'trial') {
       graph.push({
         '@type': 'Service',
-        name:
-          lang === 'en'
-            ? 'Free 1-to-1 Trial Quran Class'
-            : 'বিনামূল্যে ১-টু-১ ট্রায়াল ক্লাস',
+        name: lang === 'en' ? 'Free 1-to-1 Trial Quran Class' : 'বিনামূল্যে ১-টু-১ ট্রায়াল ক্লাস',
         serviceType: 'Online Quran Trial Class',
         provider: { '@id': `${origin}/#organization` },
         areaServed: 'Worldwide',
@@ -366,19 +407,17 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
           '@type': 'Offer',
           price: '0',
           priceCurrency: 'USD',
-          url: `${origin}/free-trial`,
+          url: `${origin}/free-trial/`,
         },
       });
     }
 
     if (route.key === 'testimonials' && testimonials.length > 0) {
+      // Zero fabricated ratings — omit reviewRating unless verified ratings exist
       graph.push({
         '@type': 'ItemList',
-        name:
-          lang === 'en'
-            ? 'Parent & Student Testimonials'
-            : 'অভিভাবক ও শিক্ষার্থীদের মতামত',
-        url: `${origin}/testimonials`,
+        name: lang === 'en' ? 'Parent & Student Testimonials' : 'অভিভাবক ও শিক্ষার্থীদের মতামত',
+        url: `${origin}/testimonials/`,
         itemListElement: testimonials.slice(0, 10).map((tm, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
@@ -390,29 +429,22 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
               '@type': 'Person',
               name: lang === 'en' ? tm.authorEn : tm.authorBn,
             },
-            reviewRating: {
-              '@type': 'Rating',
-              ratingValue: '5',
-              bestRating: '5',
-            },
           },
         })),
       });
     }
 
-    if ((route.key === 'home' || route.key === 'resources') && articles.length > 0) {
+    if (route.key === 'resources' && articles.length > 0) {
       graph.push({
         '@type': 'Blog',
-        name:
-          lang === 'en'
-            ? 'Blog & Islamic Learning Resources'
-            : 'ব্লগ ও ইসলামিক শিক্ষাসামগ্রী',
-        url: `${origin}/blog`,
+        name: lang === 'en' ? 'Blog & Islamic Learning Resources' : 'ব্লগ ও ইসলামিক শিক্ষাসামগ্রী',
+        url: `${origin}/blog/`,
         publisher: { '@id': `${origin}/#organization` },
-        blogPost: articles.slice(0, 8).map((art) => ({
+        blogPost: articles.slice(0, 10).map((art) => ({
           '@type': 'BlogPosting',
           headline: lang === 'en' ? art.titleEn : art.titleBn,
           description: lang === 'en' ? art.excerptEn : art.excerptBn,
+          url: `${origin}${getArticleHref(art.id)}`,
           inLanguage: lang,
           author: {
             '@type': 'Organization',
@@ -423,10 +455,10 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       });
     }
 
-    if (route.key === 'home' && faqs.length > 0) {
+    if (route.key === 'faq' && faqs.length > 0) {
       graph.push({
         '@type': 'FAQPage',
-        mainEntity: faqs.slice(0, 12).map((faq) => ({
+        mainEntity: faqs.slice(0, 15).map((faq) => ({
           '@type': 'Question',
           name: lang === 'en' ? faq.questionEn : faq.questionBn,
           acceptedAnswer: {

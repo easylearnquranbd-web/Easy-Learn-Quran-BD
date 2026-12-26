@@ -1,14 +1,8 @@
 import React, { useState } from 'react';
 import {
-  createUserWithEmailAndPassword,
-  updateProfile,
-} from 'firebase/auth';
-import {
   addDoc,
   collection,
-  doc,
   serverTimestamp,
-  setDoc,
 } from 'firebase/firestore';
 import {
   ArrowRight,
@@ -17,11 +11,8 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Eye,
-  EyeOff,
   Globe,
   GraduationCap,
-  Lock,
   Mail,
   MapPin,
   Megaphone,
@@ -34,9 +25,9 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { ADMIN_EMAIL, auth, db } from '../firebase';
+import { db } from '../firebase';
 import { TRANSLATIONS } from '../i18n';
-import { getSectionHref } from '../seo/routes';
+import { getCourseDetailHref, getSectionHref } from '../seo/routes';
 import {
   ALL_DIASPORA_COUNTRIES,
   convertBstToZone,
@@ -67,13 +58,13 @@ import { AcademyLogo } from './AcademyLogo';
 import { TrustSections } from './TrustSections';
 import {
   FeePackagesSection,
-  FreeTrialSection,
   GallerySection,
   JoinUsSection,
   MethodologySection,
   ProgressPreviewSection,
   ResourcesSection,
 } from './AcademyExtras';
+import { UnifiedBookingFormSection } from './UnifiedBookingFormSection';
 import { Reveal } from './Reveal';
 import courseQuranDeskImg from '../assets/images/course_quran_desk_1798101342170.jpg';
 
@@ -101,6 +92,9 @@ interface AcademySectionsProps {
   onOpenPolicy: (slug: PolicySlug) => void;
   onOpenPortal: (tab?: 'student' | 'admin') => void;
   onNavigate: (id: string) => void;
+  onNavigatePath?: (path: string) => void;
+  onlySections?: string[];
+  hideFooter?: boolean;
 }
 
 export const AcademySections: React.FC<AcademySectionsProps> = ({
@@ -127,7 +121,11 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   onOpenPolicy,
   onOpenPortal,
   onNavigate,
+  onNavigatePath,
+  onlySections,
+  hideFooter = false,
 }) => {
+  const showSection = (id: string) => !onlySections || onlySections.includes(id);
   const t = TRANSLATIONS[lang];
   const helplinePhone = siteSettings?.helplinePhone || '+8801518-494454';
   const helplineTel = helplinePhone.replace(/[^0-9+]/g, '');
@@ -203,28 +201,11 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
     }
   };
 
-  // Admission form state
-  const [studentName, setStudentName] = useState(user?.displayName || '');
-  const [guardianName, setGuardianName] = useState('');
-  const [age, setAge] = useState('10');
-  const [genderBatch, setGenderBatch] = useState<'male' | 'female' | 'kids'>('kids');
-  const [country, setCountry] = useState('Bangladesh');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState(user?.email || '');
-  const [admissionPassword, setAdmissionPassword] = useState('');
-  const [admissionConfirmPassword, setAdmissionConfirmPassword] = useState('');
-  const [showAdmissionPass, setShowAdmissionPass] = useState(false);
-  const [admissionAccountExists, setAdmissionAccountExists] = useState(false);
-  const [preferredTime, setPreferredTime] = useState('আলোচনা সাপেক্ষে নির্ধারণ করব');
-  const [notes, setNotes] = useState('');
-  const [admissionSubmitting, setAdmissionSubmitting] = useState(false);
-  const [admissionSuccess, setAdmissionSuccess] = useState(false);
-  const [admissionError, setAdmissionError] = useState('');
-
   // Contact form state
   const [contactName, setContactName] = useState(user?.displayName || '');
   const [contactEmail, setContactEmail] = useState(user?.email || '');
   const [contactPhone, setContactPhone] = useState('');
+  const [contactSubject, setContactSubject] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [contactSending, setContactSending] = useState(false);
   const [contactSent, setContactSent] = useState(false);
@@ -233,8 +214,6 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   // Sync user email/name when user signs in
   React.useEffect(() => {
     if (user) {
-      if (!studentName) setStudentName(user.displayName);
-      if (!email) setEmail(user.email);
       if (!contactName) setContactName(user.displayName);
       if (!contactEmail) setContactEmail(user.email);
     }
@@ -251,206 +230,11 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
     onNavigate('admission');
   };
 
-  const handleAdmissionSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAdmissionError('');
-    setAdmissionSuccess(false);
-    setAdmissionAccountExists(false);
-
-    const chosenCourse =
-      courses.find((c) => c.id === selectedCourseForAdmission) || courses[0];
-    if (!chosenCourse) {
-      setAdmissionError(
-        lang === 'en' ? 'Please select a course.' : 'অনুগ্রহ করে একটি কোর্স নির্বাচন করুন।'
-      );
-      return;
-    }
-
-    const trimmedName = studentName.trim();
-    const trimmedPhone = phone.trim();
-    const trimmedEmail = email.trim().toLowerCase();
-    const trimmedCountry = country.trim() || 'Bangladesh';
-    const parsedAge = Number(age);
-
-    if (!trimmedName || trimmedName.length > FIELD_LIMITS.displayName) {
-      setAdmissionError(
-        lang === 'en' ? 'Please enter a valid student name.' : 'শিক্ষার্থীর সঠিক নাম লিখুন।'
-      );
-      return;
-    }
-    if (Number.isNaN(parsedAge) || parsedAge < 3 || parsedAge > 100) {
-      setAdmissionError(
-        lang === 'en'
-          ? 'Age must be between 3 and 100.'
-          : 'বয়স ৩ থেকে ১০০ এর মধ্যে হতে হবে।'
-      );
-      return;
-    }
-    if (!trimmedPhone || trimmedPhone.length < 5) {
-      setAdmissionError(
-        lang === 'en'
-          ? 'Please enter a valid phone / WhatsApp number.'
-          : 'সঠিক মোবাইল / হোয়াটসঅ্যাপ নম্বর দিন।'
-      );
-      return;
-    }
-    if (!EMAIL_REGEX.test(trimmedEmail)) {
-      setAdmissionError(
-        lang === 'en' ? 'Please enter a valid email address.' : 'সঠিক ইমেইল ঠিকানা লিখুন।'
-      );
-      return;
-    }
-
-    if (!user) {
-      if (trimmedEmail === ADMIN_EMAIL.toLowerCase()) {
-        setAdmissionError(
-          lang === 'en'
-            ? 'This email belongs to the academy admin. Please sign in through the Admin panel.'
-            : 'এই ইমেইলটি একাডেমির অ্যাডমিন অ্যাকাউন্টের জন্য সংরক্ষিত। অ্যাডমিন প্যানেল থেকে লগইন করুন।'
-        );
-        return;
-      }
-      if (admissionPassword.length < 6) {
-        setAdmissionError(
-          lang === 'en'
-            ? 'Password must be at least 6 characters long.'
-            : 'অ্যাকাউন্টের পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'
-        );
-        return;
-      }
-      if (admissionPassword !== admissionConfirmPassword) {
-        setAdmissionError(
-          lang === 'en'
-            ? 'Passwords do not match. Please re-enter carefully.'
-            : 'দুটি পাসওয়ার্ড মেলেনি। অনুগ্রহ করে পুনরায় সঠিকভাবে লিখুন।'
-        );
-        return;
-      }
-    }
-
-    setAdmissionSubmitting(true);
-    let activeUid = user?.uid || auth.currentUser?.uid || '';
-    let createdNewAccount = false;
-
-    try {
-      if (!activeUid) {
-        const cred = await createUserWithEmailAndPassword(
-          auth,
-          trimmedEmail,
-          admissionPassword
-        );
-        createdNewAccount = true;
-        activeUid = cred.user.uid;
-        await updateProfile(cred.user, {
-          displayName: trimmedName.slice(0, FIELD_LIMITS.displayName),
-        });
-        const authEmail = (cred.user.email || trimmedEmail).toLowerCase();
-        await setDoc(doc(db, 'users', cred.user.uid), {
-          uid: cred.user.uid,
-          displayName: trimmedName.slice(0, FIELD_LIMITS.displayName),
-          email: authEmail.slice(0, FIELD_LIMITS.email),
-          photoURL: '',
-          role: 'student',
-          country: trimmedCountry.slice(0, FIELD_LIMITS.country),
-          phone: trimmedPhone.slice(0, FIELD_LIMITS.phone),
-          courseId: chosenCourse.id,
-          courseTitle: chosenCourse.titleBn.slice(0, FIELD_LIMITS.title),
-          accountStatus: 'active',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
-
-      await addDoc(collection(db, 'admissions'), {
-        applicantUid: activeUid,
-        studentName: trimmedName.slice(0, FIELD_LIMITS.displayName),
-        guardianName: guardianName.trim().slice(0, FIELD_LIMITS.displayName),
-        age: parsedAge,
-        genderBatch,
-        country: trimmedCountry.slice(0, FIELD_LIMITS.country),
-        phone: trimmedPhone.slice(0, FIELD_LIMITS.phone),
-        email: trimmedEmail.slice(0, FIELD_LIMITS.email),
-        courseId: chosenCourse.id,
-        courseTitle: chosenCourse.titleBn.slice(0, FIELD_LIMITS.title),
-        preferredTime: preferredTime.trim().slice(0, 80),
-        notes: notes.trim().slice(0, FIELD_LIMITS.notes),
-        status: 'pending',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      setAdmissionSuccess(true);
-      setGuardianName('');
-      setPhone('');
-      setNotes('');
-      setAdmissionPassword('');
-      setAdmissionConfirmPassword('');
-      setAdmissionAccountExists(false);
-    } catch (error) {
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? String((error as { code?: unknown }).code || '')
-          : '';
-      if (code === 'auth/email-already-in-use') {
-        setAdmissionAccountExists(true);
-        setAdmissionError(
-          lang === 'en'
-            ? 'An account with this email already exists. Please sign in to submit your application.'
-            : 'এই ইমেইল দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট তৈরি আছে। আবেদন জমা দিতে অনুগ্রহ করে লগইন করুন।'
-        );
-      } else if (code === 'auth/weak-password') {
-        setAdmissionError(
-          lang === 'en'
-            ? 'Password is too weak. Please use at least 6 characters.'
-            : 'পাসওয়ার্ডটি দুর্বল। অনুগ্রহ করে কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।'
-        );
-      } else if (code === 'auth/invalid-email') {
-        setAdmissionError(
-          lang === 'en'
-            ? 'Invalid email format. Please check your email address.'
-            : 'ইমেইল ঠিকানার ফরম্যাট সঠিক নয়।'
-        );
-      } else if (code === 'auth/operation-not-allowed') {
-        setAdmissionError(
-          lang === 'en'
-            ? 'Email/Password registration is currently disabled. Please contact us on WhatsApp.'
-            : 'ইমেইল ও পাসওয়ার্ড রেজিস্ট্রেশন বর্তমানে বন্ধ আছে। অনুগ্রহ করে হোয়াটসঅ্যাপে যোগাযোগ করুন।'
-        );
-      } else if (code === 'auth/network-request-failed') {
-        setAdmissionError(
-          lang === 'en'
-            ? 'Network error. Please check your internet connection and try again.'
-            : 'ইন্টারনেট সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
-        );
-      } else if (createdNewAccount) {
-        setAdmissionPassword('');
-        setAdmissionConfirmPassword('');
-        setAdmissionError(
-          lang === 'en'
-            ? 'Your student account was created and signed in, but submitting the application failed. Please click submit again.'
-            : 'আপনার শিক্ষার্থী অ্যাকাউন্ট তৈরি ও লগইন হয়েছে, তবে আবেদনটি জমা হয়নি। অনুগ্রহ করে আবার জমা দিন বাটনে ক্লিক করুন।'
-        );
-      } else {
-        console.error('Admission submission error:', error);
-        setAdmissionError(
-          lang === 'en'
-            ? 'Could not submit your application right now. Please try again or contact us on WhatsApp.'
-            : 'আবেদন জমা দেওয়া যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন অথবা হোয়াটসঅ্যাপে যোগাযোগ করুন।'
-        );
-      }
-    } finally {
-      setAdmissionSubmitting(false);
-    }
-  };
-
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setContactError('');
     setContactSent(false);
 
-    if (!user) {
-      onOpenAuth();
-      return;
-    }
     if (!contactName.trim() || !EMAIL_REGEX.test(contactEmail.trim()) || !contactMessage.trim()) {
       setContactError(
         lang === 'en'
@@ -463,15 +247,17 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
     setContactSending(true);
     try {
       await addDoc(collection(db, 'inquiries'), {
-        senderUid: user.uid,
+        senderUid: user ? user.uid : 'guest',
         name: contactName.trim().slice(0, FIELD_LIMITS.displayName),
         email: contactEmail.trim().slice(0, FIELD_LIMITS.email),
         phone: contactPhone.trim().slice(0, FIELD_LIMITS.phone),
+        subject: contactSubject.trim().slice(0, FIELD_LIMITS.title),
         message: contactMessage.trim().slice(0, FIELD_LIMITS.description),
         status: 'open',
         createdAt: serverTimestamp(),
       });
       setContactSent(true);
+      setContactSubject('');
       setContactMessage('');
       setContactPhone('');
     } catch (error) {
@@ -498,6 +284,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   return (
     <>
       {/* About Section (পরিচিতি) */}
+      {showSection('about') && (
       <section id="about" className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-white via-[#fafcf9] to-white py-12 sm:py-16 lg:py-20">
         <div
           aria-hidden="true"
@@ -567,8 +354,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Courses Section (কোর্সমূহ) — 1-to-1 International Live Classes */}
+      {showSection('courses') && (
       <section
         id="courses"
         className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-sage py-12 sm:py-16 lg:py-20 border-y border-emerald-900/10"
@@ -796,13 +585,26 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                       <GraduationCap className="w-4 h-4" />
                       {t.courses.enroll}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setDetailCourse(course)}
-                      className="py-2.5 px-4 rounded-full border border-emerald-900/20 hover:border-[#036635] text-[#102319] text-[13.5px] font-semibold transition-colors cursor-pointer shrink-0"
-                    >
-                      {t.courses.details}
-                    </button>
+                    {onNavigatePath ? (
+                      <a
+                        href={getCourseDetailHref(course.id)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigatePath(getCourseDetailHref(course.id));
+                        }}
+                        className="py-2.5 px-4 rounded-full border border-emerald-900/20 hover:border-[#036635] text-[#102319] text-[13.5px] font-semibold transition-colors shrink-0"
+                      >
+                        {t.courses.details}
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setDetailCourse(course)}
+                        className="py-2.5 px-4 rounded-full border border-emerald-900/20 hover:border-[#036635] text-[#102319] text-[13.5px] font-semibold transition-colors cursor-pointer shrink-0"
+                      >
+                        {t.courses.details}
+                      </button>
+                    )}
                   </div>
                 </article>
               );
@@ -810,16 +612,20 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Course Fee Packages (হাদিয়া আলোচনা সাপেক্ষে) */}
+      {showSection('packages') && (
       <FeePackagesSection
         lang={lang}
         packages={packages}
         onBookTrial={() => onNavigate('trial')}
         onGoAdmission={() => onNavigate('admission')}
       />
+      )}
 
       {/* Global Flexible Schedule & Live Classroom Section (রুটিন ও লাইভ রুম) */}
+      {showSection('routine') && (
       <section id="routine" className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-white via-[#fafcf9] to-white py-12 sm:py-16 lg:py-20">
         <div
           aria-hidden="true"
@@ -1212,8 +1018,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Notice Board Section (নোটিশ বোর্ড) */}
+      {showSection('notices') && (
       <section
         id="notices"
         className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-pearl py-12 sm:py-16 lg:py-22 border-y border-emerald-950/10"
@@ -1297,7 +1105,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                       : lang === 'ar'
                       ? 'إعلان عاجل'
                       : 'জরুরি ঘোষণা',
-                  accentBorder: 'border-l-[#a80c24]',
+                  accentBorder: 'border-t-[#a80c24]',
                   textColor: 'text-[#a80c24]',
                   iconBg: 'bg-[#a80c24]/10 text-[#a80c24]',
                   Icon: Megaphone,
@@ -1311,7 +1119,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                       : lang === 'ar'
                       ? 'إعلان الاختبارات'
                       : 'পরীক্ষা বিজ্ঞপ্তি',
-                  accentBorder: 'border-l-[#d4a017]',
+                  accentBorder: 'border-t-[#D4AF37]',
                   textColor: 'text-[#9a6f00]',
                   iconBg: 'bg-[#ebb834]/18 text-[#8f6600]',
                   Icon: Calendar,
@@ -1324,7 +1132,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                     : lang === 'ar'
                     ? 'تحديث أكاديمي'
                     : 'সাধারণ বিজ্ঞপ্তি',
-                accentBorder: 'border-l-[#036635]',
+                accentBorder: 'border-t-[#064E3B]',
                 textColor: 'text-[#036635]',
                 iconBg: 'bg-[#036635]/10 text-[#036635]',
                 Icon: Bell,
@@ -1450,7 +1258,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                         <article
                           key={notice.id}
                           onClick={() => onNoticeClick(notice)}
-                          className={`card-islamic-hover group flex-1 bg-white/95 border border-emerald-950/10 border-l-[4px] ${meta.accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-xs cursor-pointer`}
+                          className={`card-islamic-hover group flex-1 bg-white/95 border border-emerald-950/10 border-t-[3px] ${meta.accentBorder} rounded-2xl p-5 sm:p-6 flex flex-col justify-between shadow-xs cursor-pointer`}
                         >
                           <div>
                             <div className="flex items-start justify-between gap-3 mb-3">
@@ -1508,7 +1316,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                     <article
                       key={notice.id}
                       onClick={() => onNoticeClick(notice)}
-                      className={`card-islamic-hover group bg-white/95 border border-emerald-950/10 border-l-[4px] ${meta.accentBorder} rounded-2xl p-6 flex flex-col justify-between shadow-xs cursor-pointer`}
+                      className={`card-islamic-hover group bg-white/95 border border-emerald-950/10 border-t-[3px] ${meta.accentBorder} rounded-2xl p-6 flex flex-col justify-between shadow-xs cursor-pointer`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-4">
@@ -1571,450 +1379,39 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Teaching Methodology */}
+      {showSection('methodology') && (
       <MethodologySection lang={lang} onNavigate={onNavigate} />
+      )}
 
       {/* Student Progress Tracking Preview */}
+      {showSection('student-progress') && (
       <ProgressPreviewSection
         lang={lang}
         user={user}
         onOpenPortal={() => (user ? onOpenPortal('student') : onOpenAuth())}
         onGoAdmission={() => onNavigate('admission')}
       />
+      )}
 
-      {/* Free Trial Class Booking (Login-Free) */}
-      <FreeTrialSection lang={lang} courses={courses} siteSettings={siteSettings} />
+      {/* Unified Free Trial & Online Admission Form */}
+      {(showSection('trial') || showSection('admission')) && (
+      <UnifiedBookingFormSection
+        initialMode={showSection('admission') && !showSection('trial') ? 'admission' : 'trial'}
+        lang={lang}
+        courses={courses}
+        siteSettings={siteSettings}
+        user={user}
+        selectedCourseId={selectedCourseForAdmission}
+        onSelectCourseId={onSelectCourseForAdmission}
+        onOpenAuth={onOpenAuth}
+        onOpenPortal={onOpenPortal}
+      />
+      )}
 
-      {/* Online Admission Section (অনলাইন ভর্তি) */}
-      <section id="admission" className="scroll-mt-14 w-full relative overflow-hidden bg-gradient-to-b from-white via-[#fafcf9] to-white py-12 sm:py-16 lg:py-20">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 islamic-lattice-light opacity-50"
-        />
-        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6">
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* Left Intro Card */}
-            <Reveal variant="left" className="lg:col-span-5">
-              <div className="relative overflow-hidden islamic-emerald-royal text-white rounded-2xl border border-[#e5b83b]/35 border-t-[4px] border-t-[#e5b83b] p-5 sm:p-8 shadow-[0_18px_38px_-14px_rgba(2,69,35,0.4)]">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 islamic-lattice-dark opacity-70"
-                />
-                <div
-                  aria-hidden="true"
-                  className="islamic-ambient-glow -right-14 -bottom-14 w-56 h-56"
-                />
-                <div className="relative">
-              <p className="text-[13px] font-semibold text-[#f2be35] mb-2">
-                {t.admission.kicker}
-              </p>
-              <h2 className="text-[28px] sm:text-[32px] font-bold leading-tight [text-wrap:balance]">
-                {t.admission.title}
-              </h2>
-              <p className="text-[15px] text-white/85 leading-[1.7] mt-4">
-                {t.admission.subtitle}
-              </p>
-
-              <ul className="mt-7 space-y-3.5 text-[14.5px] text-white/95">
-                <li className="flex items-start gap-2.5">
-                  <ShieldCheck className="w-5 h-5 text-[#ebb834] shrink-0 mt-0.5" />
-                  <span>
-                    {lang === 'en'
-                      ? 'Separate qualified teachers for brothers, sisters, and children.'
-                      : 'ছেলে, মেয়ে এবং শিশুদের জন্য সম্পূর্ণ পৃথক ব্যাচ ও অভিজ্ঞ শিক্ষক।'}
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Video className="w-5 h-5 text-[#ebb834] shrink-0 mt-0.5" />
-                  <span>
-                    {lang === 'en'
-                      ? 'Regular 1-to-1 live classes with weekly evaluation reports.'
-                      : 'ভর্তির পর নিয়মিত লাইভ ক্লাস ও সাপ্তাহিক মূল্যায়ন রিপোর্ট।'}
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Globe className="w-5 h-5 text-[#ebb834] shrink-0 mt-0.5" />
-                  <span>
-                    {lang === 'en'
-                      ? 'Flexible schedule by discussion across Europe, UK, Middle East, USA, and 25+ countries.'
-                      : 'ইউরোপ, যুক্তরাজ্য, মধ্যপ্রাচ্য, আমেরিকা ও বাংলাদেশসহ ২৫+ দেশ থেকে আলোচনা সাপেক্ষে সময়।'}
-                  </span>
-                </li>
-              </ul>
-
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => onOpenPortal('student')}
-                  className="mt-8 w-full py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold text-[14px] transition-colors cursor-pointer"
-                >
-                  {lang === 'en' ? 'View My Previous Applications' : 'আমার পূর্বের আবেদনসমূহ দেখুন'}
-                </button>
-              )}
-                </div>
-              </div>
-            </Reveal>
-
-            {/* Right Form */}
-            <Reveal variant="right" delay={90} className="lg:col-span-7">
-            <div className="bg-gradient-to-b from-[#fafcf9] to-[#f4f9f5] border border-emerald-900/12 border-t-[4px] border-t-[#036635] rounded-2xl p-5 sm:p-8 shadow-[0_14px_34px_-14px_rgba(2,69,35,0.18)]">
-              {admissionSuccess ? (
-                <div className="py-10 text-center space-y-4">
-                  <div className="w-14 h-14 rounded-full bg-[#036635]/10 text-[#036635] flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-[22px] font-bold text-[#122119]">
-                    {t.admission.successTitle}
-                  </h3>
-                  <p className="text-[15px] text-slate-600 max-w-md mx-auto">
-                    {t.admission.successBody}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => onOpenPortal('student')}
-                      className="px-6 py-2.5 rounded-full bg-[#036635] text-white font-bold text-[14px] hover:bg-[#024523] cursor-pointer"
-                    >
-                      {lang === 'en' ? 'View in Dashboard' : 'ড্যাশবোর্ডে দেখুন'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAdmissionSuccess(false)}
-                      className="px-6 py-2.5 rounded-full border border-emerald-900/20 text-[#122119] font-semibold text-[14px] hover:border-[#036635] cursor-pointer"
-                    >
-                      {lang === 'en' ? 'Submit Another Application' : 'নতুন আবেদন করুন'}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleAdmissionSubmit} className="space-y-4">
-                  {!user && (
-                    <div className="p-4 rounded-xl bg-[#036635]/[0.07] border border-[#036635]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
-                      <p className="text-[13.5px] font-medium text-[#122119]">
-                        {t.admission.signInPrompt}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={onOpenAuth}
-                        className="px-4 py-1.5 rounded-full bg-white border border-[#036635]/30 text-[#036635] hover:bg-[#036635] hover:text-white transition-colors text-[12.5px] font-bold whitespace-nowrap cursor-pointer shrink-0"
-                      >
-                        {lang === 'en' ? 'Already have an account?' : 'ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন'}
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en' ? 'Student Full Name *' : 'শিক্ষার্থীর পূর্ণ নাম *'}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={FIELD_LIMITS.displayName}
-                        value={studentName}
-                        onChange={(e) => setStudentName(e.target.value)}
-                        placeholder={lang === 'en' ? 'e.g. Muhammad Tanvir' : 'যেমন: মুহাম্মদ তানভীর'}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en'
-                          ? 'Guardian Name (For Children)'
-                          : 'অভিভাবকের নাম (শিশুদের ক্ষেত্রে)'}
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={FIELD_LIMITS.displayName}
-                        value={guardianName}
-                        onChange={(e) => setGuardianName(e.target.value)}
-                        placeholder={lang === 'en' ? 'Parent / Guardian name' : 'পিতা/মাতার নাম'}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en' ? 'Age *' : 'বয়স *'}
-                      </label>
-                      <input
-                        type="number"
-                        min={3}
-                        max={100}
-                        required
-                        value={age}
-                        onChange={(e) => setAge(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px] tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en' ? 'Section / Category *' : 'ব্যাচ বিভাগ *'}
-                      </label>
-                      <select
-                        value={genderBatch}
-                        onChange={(e) =>
-                          setGenderBatch(e.target.value as 'male' | 'female' | 'kids')
-                        }
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                      >
-                        <option value="kids">
-                          {lang === 'en' ? 'Kids & Teens' : 'শিশু-কিশোর ব্যাচ'}
-                        </option>
-                        <option value="male">
-                          {lang === 'en' ? 'Brothers (Male)' : 'ছেলে / ভাইদের ব্যাচ'}
-                        </option>
-                        <option value="female">
-                          {lang === 'en' ? 'Sisters (Female)' : 'মেয়ে / বোনদের ব্যাচ'}
-                        </option>
-                      </select>
-                    </div>
-                    <div className="col-span-2 sm:col-span-1">
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en' ? 'Country *' : 'দেশ *'}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={FIELD_LIMITS.country}
-                        value={country}
-                        onChange={(e) => setCountry(e.target.value)}
-                        placeholder="UK / Italy / Germany / KSA / Bangladesh"
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en'
-                          ? 'Mobile / WhatsApp Number *'
-                          : 'মোবাইল / হোয়াটসঅ্যাপ নম্বর *'}
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        maxLength={FIELD_LIMITS.phone}
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+880 1XXXXXXXXX"
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px] tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en' ? 'Email Address *' : 'ইমেইল ঠিকানা *'}
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        maxLength={FIELD_LIMITS.email}
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          if (admissionAccountExists) setAdmissionAccountExists(false);
-                        }}
-                        placeholder="example@gmail.com"
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                      />
-                    </div>
-                  </div>
-
-                  {!user && (
-                    <div className="p-4 rounded-xl bg-[#036635]/[0.05] border border-[#036635]/20 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-[#036635] shrink-0" />
-                        <p className="text-[13.5px] font-bold text-[#024523]">
-                          {lang === 'en'
-                            ? 'Create Student Panel Password (Email & Password Login)'
-                            : 'স্টুডেন্ট প্যানেল অ্যাকাউন্ট তৈরি (ইমেইল ও পাসওয়ার্ড)'}
-                        </p>
-                      </div>
-                      <div className="grid sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                            {lang === 'en' ? 'Password (min 6 chars) *' : 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর) *'}
-                          </label>
-                          <div className="relative">
-                            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <input
-                              type={showAdmissionPass ? 'text' : 'password'}
-                              required
-                              minLength={6}
-                              autoComplete="new-password"
-                              value={admissionPassword}
-                              onChange={(e) => setAdmissionPassword(e.target.value)}
-                              placeholder={lang === 'en' ? 'Enter a password' : 'একটি পাসওয়ার্ড দিন'}
-                              className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowAdmissionPass((prev) => !prev)}
-                              className="p-1 text-slate-400 hover:text-slate-700 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                              aria-label={showAdmissionPass ? 'Hide password' : 'Show password'}
-                            >
-                              {showAdmissionPass ? (
-                                <EyeOff className="w-4 h-4" />
-                              ) : (
-                                <Eye className="w-4 h-4" />
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                            {lang === 'en' ? 'Confirm Password *' : 'পাসওয়ার্ড নিশ্চিত করুন *'}
-                          </label>
-                          <div className="relative">
-                            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <input
-                              type={showAdmissionPass ? 'text' : 'password'}
-                              required
-                              minLength={6}
-                              autoComplete="new-password"
-                              value={admissionConfirmPassword}
-                              onChange={(e) => setAdmissionConfirmPassword(e.target.value)}
-                              placeholder={lang === 'en' ? 'Re-enter password' : 'পাসওয়ার্ডটি পুনরায় লিখুন'}
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <p className="text-[12px] text-slate-600">
-                        {lang === 'en'
-                          ? 'Your account will be created immediately upon submitting so you can access your Student Dashboard right away.'
-                          : 'আবেদন জমা দেওয়ার সাথে সাথেই এই ইমেইল ও পাসওয়ার্ড দিয়ে আপনার অ্যাকাউন্ট তৈরি হবে এবং সরাসরি স্টুডেন্ট ড্যাশবোর্ডে প্রবেশ করতে পারবেন।'}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en' ? 'Select Course *' : 'কোর্স নির্বাচন করুন *'}
-                      </label>
-                      <select
-                        value={selectedCourseForAdmission || courses[0]?.id || ''}
-                        onChange={(e) => onSelectCourseForAdmission(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                      >
-                        {courses.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {lang === 'en' ? c.titleEn : c.titleBn}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                        {lang === 'en' ? 'Preferred Class Time *' : 'পছন্দের ক্লাস সময় *'}
-                      </label>
-                      <select
-                        value={preferredTime}
-                        onChange={(e) => setPreferredTime(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                      >
-                        <option value="আলোচনা সাপেক্ষে নির্ধারণ করব">
-                          {lang === 'en'
-                            ? 'Decide by Discussion'
-                            : 'আলোচনা সাপেক্ষে নির্ধারণ করব'}
-                        </option>
-                        <option value="যুক্তরাজ্য ও ইউরোপ সময়">
-                          {lang === 'en' ? 'UK & Europe Time' : 'যুক্তরাজ্য ও ইউরোপ সময়'}
-                        </option>
-                        <option value="মধ্যপ্রাচ্য সময় (KSA/UAE/Qatar)">
-                          {lang === 'en'
-                            ? 'Middle East Time (KSA/UAE/Qatar)'
-                            : 'মধ্যপ্রাচ্য সময় (KSA/UAE/Qatar)'}
-                        </option>
-                        <option value="আমেরিকা / কানাডা / অস্ট্রেলিয়া সময়">
-                          {lang === 'en'
-                            ? 'USA / Canada / Australia Time'
-                            : 'আমেরিকা / কানাডা / অস্ট্রেলিয়া সময়'}
-                        </option>
-                        <option value="সকাল / ফজর পর (BST)">
-                          {lang === 'en' ? 'Morning / After Fajr (BST)' : 'সকাল / ফজর পর (BST)'}
-                        </option>
-                        <option value="বিকাল (BST)">
-                          {lang === 'en' ? 'Afternoon (BST)' : 'বিকাল (BST)'}
-                        </option>
-                        <option value="সন্ধ্যা / রাত (BST)">
-                          {lang === 'en' ? 'Evening / Night (BST)' : 'সন্ধ্যা / রাত (BST)'}
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[13.5px] font-semibold text-slate-700 mb-1">
-                      {lang === 'en'
-                        ? 'Previous Quran Experience / Notes'
-                        : 'পূর্বের কুরআন শিক্ষার অভিজ্ঞতা / মন্তব্য'}
-                    </label>
-                    <textarea
-                      rows={3}
-                      maxLength={FIELD_LIMITS.notes}
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder={
-                        lang === 'en'
-                          ? 'Write any special details or questions here...'
-                          : 'যদি কোনো বিশেষ তথ্য বা প্রশ্ন থাকে এখানে লিখুন...'
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                    />
-                  </div>
-
-                  {admissionError && (
-                    <div className="p-3 rounded-xl bg-[#a80c24]/[0.07] border border-[#a80c24]/25 flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[13.5px] font-semibold text-[#a80c24]">
-                        {admissionError}
-                      </p>
-                      {admissionAccountExists && (
-                        <button
-                          type="button"
-                          onClick={onOpenAuth}
-                          className="px-4 py-1.5 rounded-full bg-[#036635] hover:bg-[#024523] text-white text-[12.5px] font-bold whitespace-nowrap cursor-pointer shrink-0"
-                        >
-                          {lang === 'en' ? 'Sign In Now' : 'এখনই লগইন করুন'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={admissionSubmitting}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#a50c24] hover:bg-[#88091c] text-white font-bold text-[15px] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
-                  >
-                    <GraduationCap className="w-5 h-5" />
-                    {admissionSubmitting
-                      ? user
-                        ? lang === 'en'
-                          ? 'Submitting...'
-                          : 'জমা হচ্ছে...'
-                        : lang === 'en'
-                        ? 'Creating account & submitting...'
-                        : 'অ্যাকাউন্ট তৈরি ও জমা হচ্ছে...'
-                      : user
-                      ? t.admission.submitBtn
-                      : lang === 'en'
-                      ? 'Create Account & Submit Application'
-                      : 'অ্যাকাউন্ট তৈরি ও আবেদন জমা দিন'}
-                  </button>
-                </form>
-              )}
-            </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
+      {showSection('trust') && (
       <TrustSections
         lang={lang}
         teachers={teachers}
@@ -2023,25 +1420,34 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
         siteSettings={siteSettings}
         onNavigate={onNavigate}
       />
+      )}
 
       {/* Blog & Islamic Educational Resources */}
+      {showSection('resources') && (
       <ResourcesSection
         lang={lang}
         articles={articles}
         onReadArticle={onReadArticle}
+        onNavigatePath={onNavigatePath}
       />
+      )}
 
       {/* Photo & Video Gallery */}
+      {showSection('gallery') && (
       <GallerySection
         lang={lang}
         gallery={gallery}
         onOpenLightbox={onOpenLightbox}
       />
+      )}
 
       {/* Join Us — Teacher / Muallimah / Volunteer / Partner */}
+      {showSection('join-us') && (
       <JoinUsSection lang={lang} />
+      )}
 
       {/* Contact Section (যোগাযোগ) */}
+      {showSection('contact') && (
       <section id="contact" className="scroll-mt-14 w-full relative overflow-hidden islamic-surface-sage py-12 sm:py-16 lg:py-20 border-t-[3px] border-[#036635]/20">
         <div
           aria-hidden="true"
@@ -2167,18 +1573,32 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                       className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
                     />
                   </div>
-                  <input
-                    type="tel"
-                    maxLength={FIELD_LIMITS.phone}
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder={
-                      lang === 'en'
-                        ? 'WhatsApp / Mobile (Optional)'
-                        : 'হোয়াটসঅ্যাপ / মোবাইল (ঐচ্ছিক)'
-                    }
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
-                  />
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <input
+                      type="tel"
+                      maxLength={FIELD_LIMITS.phone}
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                      placeholder={
+                        lang === 'en'
+                          ? 'WhatsApp / Mobile (Optional)'
+                          : 'হোয়াটসঅ্যাপ / মোবাইল (ঐচ্ছিক)'
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                    />
+                    <input
+                      type="text"
+                      maxLength={FIELD_LIMITS.title}
+                      value={contactSubject}
+                      onChange={(e) => setContactSubject(e.target.value)}
+                      placeholder={
+                        lang === 'en'
+                          ? 'Subject (Optional)'
+                          : 'বিষয় (ঐচ্ছিক)'
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                    />
+                  </div>
                   <textarea
                     rows={4}
                     required
@@ -2199,15 +1619,11 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                     className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-[#036635] hover:bg-[#024523] text-white font-bold text-[14.5px] transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <Send className="w-4 h-4" />
-                    {user
-                      ? contactSending
-                        ? lang === 'en'
-                          ? 'Sending...'
-                          : 'পাঠানো হচ্ছে...'
-                        : t.contact.sendBtn
-                      : lang === 'en'
-                      ? 'Sign In to Send Message'
-                      : 'লগইন করে বার্তা পাঠান'}
+                    {contactSending
+                      ? lang === 'en'
+                        ? 'Sending...'
+                        : 'পাঠানো হচ্ছে...'
+                      : t.contact.sendBtn}
                   </button>
                 </form>
               )}
@@ -2216,8 +1632,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Footer matching top bar forest emerald & gold accent — 4 balanced columns */}
+      {!hideFooter && (
       <footer className="w-full relative overflow-hidden islamic-emerald-royal text-white">
         <div className="w-full h-[3px] islamic-gold-stripe" aria-hidden="true" />
         <div
@@ -2406,6 +1824,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
           </div>
         </div>
       </footer>
+      )}
 
       {/* Course Detail Modal */}
       {detailCourse && (

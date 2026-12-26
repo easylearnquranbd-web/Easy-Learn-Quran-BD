@@ -11,10 +11,13 @@ import {
 } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import {
+  AlertCircle,
+  Bell,
   BookOpen,
   CheckCircle2,
   GraduationCap,
   LogOut,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   TrendingUp,
@@ -65,7 +68,7 @@ interface PortalModalProps {
   onClose: () => void;
 }
 
-type StudentTab = 'my-progress' | 'my-admissions' | 'my-classes' | 'my-profile';
+type StudentTab = 'my-progress' | 'my-admissions' | 'my-classes' | 'my-notices' | 'my-profile';
 
 export const PortalModal: React.FC<PortalModalProps> = ({
   initialTab,
@@ -92,6 +95,7 @@ export const PortalModal: React.FC<PortalModalProps> = ({
   const prevIsAdminRef = useRef(isAdmin);
   const [activeTab, setActiveTab] = useState<StudentTab>('my-progress');
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [practicingId, setPracticingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -124,6 +128,7 @@ export const PortalModal: React.FC<PortalModalProps> = ({
 
   const loadStudentData = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [progSnap, admSnap] = await Promise.all([
         getDocs(
@@ -150,12 +155,11 @@ export const PortalModal: React.FC<PortalModalProps> = ({
       );
     } catch (error) {
       console.error('Student portal fetch error:', error);
-      showToast(
-        isEn
-          ? 'Could not load your records right now. Please try again.'
-          : 'আপনার তথ্য লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।',
-        'err'
-      );
+      const msg = isEn
+        ? 'Could not load your records right now. Please try again.'
+        : 'আপনার তথ্য লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।';
+      setLoadError(msg);
+      showToast(msg, 'err');
     } finally {
       setLoading(false);
     }
@@ -287,15 +291,15 @@ export const PortalModal: React.FC<PortalModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#012211]/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#0B3D2E]/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[1120px] bg-[#f5f7f5] rounded-2xl overflow-hidden shadow-2xl border border-emerald-900/20 flex flex-col max-h-[96dvh] sm:max-h-[92dvh]"
+        className="w-full max-w-[1120px] bg-[#F8FAF7] rounded-2xl overflow-hidden shadow-2xl border border-[#064E3B]/20 flex flex-col max-h-[96dvh] sm:max-h-[92dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Student Header */}
-        <div className="bg-gradient-to-r from-[#013118] via-[#024523] to-[#013118] text-white px-4 sm:px-7 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4 border-b-2 border-[#ebb834] shrink-0">
+        <div className="bg-gradient-to-r from-[#0B3D2E] via-[#064E3B] to-[#0B3D2E] text-white px-4 sm:px-7 py-3.5 sm:py-4 flex items-center justify-between gap-3 sm:gap-4 border-b-2 border-[#D4AF37] shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="bg-white rounded-lg px-2 py-1.5 shrink-0 hidden md:block shadow-xs">
               <AcademyLogo className="w-[240px] lg:w-[300px] h-auto" />
@@ -306,7 +310,7 @@ export const PortalModal: React.FC<PortalModalProps> = ({
                   ? 'Student Dashboard & Progress Tracker'
                   : 'শিক্ষার্থী ড্যাশবোর্ড ও প্রোগ্রেস ট্র্যাকার'}
               </h2>
-              <p className="text-[12.5px] text-[#f2be35] truncate">
+              <p className="text-[12.5px] text-[#E9D8A6] truncate">
                 {user.displayName}
                 {user.studentId ? ` · ID: ${user.studentId}` : ` · ${user.email}`}
               </p>
@@ -314,11 +318,21 @@ export const PortalModal: React.FC<PortalModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={loadStudentData}
+              disabled={loading}
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer disabled:opacity-60"
+              title={isEn ? 'Refresh records' : 'তথ্য রিফ্রেশ করুন'}
+              aria-label={isEn ? 'Refresh records' : 'তথ্য রিফ্রেশ করুন'}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setViewAsStudent(false)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#ebb834] text-[#102319] text-[12.5px] font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#D4AF37] hover:bg-[#E9D8A6] text-[#0B3D2E] text-[12.5px] font-bold cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 {isEn ? 'Admin Console' : 'এডমিন প্যানেল'}
@@ -344,12 +358,13 @@ export const PortalModal: React.FC<PortalModalProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 shrink-0">
+        <div className="bg-white border-b border-[#064E3B]/10 px-3 sm:px-6 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 shrink-0">
           {(
             [
               { id: 'my-progress', label: isEn ? 'My Progress' : 'আমার প্রোগ্রেস', icon: TrendingUp },
               { id: 'my-admissions', label: isEn ? 'My Applications' : 'আমার আবেদনসমূহ', icon: GraduationCap },
               { id: 'my-classes', label: isEn ? 'Live Classes' : 'লাইভ ক্লাস', icon: Video },
+              { id: 'my-notices', label: isEn ? 'Announcements' : 'নোটিশ ও ঘোষণা', icon: Bell, count: notices.length },
               { id: 'my-profile', label: isEn ? 'My Profile' : 'আমার প্রোফাইল', icon: User },
             ] as const
           ).map((tab) => {
@@ -359,14 +374,23 @@ export const PortalModal: React.FC<PortalModalProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13.5px] font-semibold whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13.5px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                   activeTab === tab.id
-                    ? 'bg-[#036635] text-white'
-                    : 'text-slate-700 hover:bg-[#f0f4f1]'
+                    ? 'bg-[#064E3B] text-white'
+                    : 'text-[#25352E] hover:bg-[#EAF3EE]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                {tab.label}
+                <span>{tab.label}</span>
+                {'count' in tab && tab.count > 0 && (
+                  <span
+                    className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full tabular-nums ${
+                      activeTab === tab.id ? 'bg-[#D4AF37] text-[#0B3D2E]' : 'bg-[#EAF3EE] text-[#064E3B]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -375,14 +399,14 @@ export const PortalModal: React.FC<PortalModalProps> = ({
         {feedback && (
           <div
             className={`text-white text-[13.5px] font-semibold px-6 py-2.5 flex items-center justify-between gap-2 shrink-0 ${
-              feedback.type === 'ok' ? 'bg-[#036635]' : 'bg-[#a80c24]'
+              feedback.type === 'ok' ? 'bg-[#064E3B]' : 'bg-[#a80c24]'
             }`}
           >
             <span className="flex items-center gap-2">
               {feedback.type === 'ok' ? (
-                <CheckCircle2 className="w-4 h-4 text-[#ebb834] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#E9D8A6] shrink-0" />
               ) : (
-                <ShieldAlert className="w-4 h-4 text-[#f5cb4f] shrink-0" />
+                <ShieldAlert className="w-4 h-4 text-[#E9D8A6] shrink-0" />
               )}
               <span>{feedback.msg}</span>
             </span>
@@ -399,33 +423,52 @@ export const PortalModal: React.FC<PortalModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 space-y-5 sm:space-y-6">
-          {loading && myProgress.length === 0 && activeTab === 'my-progress' && (
-            <div className="text-center py-6 text-slate-500 text-[14px]">
-              {isEn ? 'Loading your records...' : 'আপনার তথ্য লোড হচ্ছে...'}
+          {loadError && (
+            <div className="rounded-xl bg-[#fdf2f3] border border-[#a80c24]/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#a80c24]">
+              <span className="flex items-center gap-2 font-medium">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                {loadError}
+              </span>
+              <button
+                type="button"
+                onClick={loadStudentData}
+                disabled={loading}
+                className="px-3.5 py-1.5 rounded-full bg-[#a80c24] text-white text-[12px] font-bold cursor-pointer disabled:opacity-60"
+              >
+                {isEn ? 'Retry' : 'আবার চেষ্টা করুন'}
+              </button>
             </div>
           )}
+
+          {loading &&
+            ((activeTab === 'my-progress' && myProgress.length === 0) ||
+              (activeTab === 'my-admissions' && myAdmissions.length === 0)) && (
+              <div className="text-center py-6 text-[#25352E]/65 text-[14px]">
+                {isEn ? 'Loading your records...' : 'আপনার তথ্য লোড হচ্ছে...'}
+              </div>
+            )}
 
           {activeTab === 'my-progress' && (
             <div className="space-y-6">
               <div className="grid sm:grid-cols-3 gap-4">
-                <div className="bg-white rounded-xl p-5 border border-emerald-900/12 border-t-[3px] border-t-[#036635]">
-                  <p className="text-[13px] text-slate-500 font-medium">
+                <div className="bg-white rounded-xl p-5 border border-[#064E3B]/12 border-t-[3px] border-t-[#064E3B]">
+                  <p className="text-[13px] text-[#25352E]/70 font-medium">
                     {isEn ? 'Completed Lessons' : 'সম্পন্ন পাঠ'}
                   </p>
-                  <p className="text-[28px] font-bold text-[#036635] tabular-nums mt-1">
+                  <p className="text-[28px] font-bold text-[#064E3B] tabular-nums mt-1">
                     {totalCompleted}
                   </p>
                 </div>
-                <div className="bg-white rounded-xl p-5 border border-emerald-900/12 border-t-[3px] border-t-[#ebb834]">
-                  <p className="text-[13px] text-slate-500 font-medium">
+                <div className="bg-white rounded-xl p-5 border border-[#064E3B]/12 border-t-[3px] border-t-[#D4AF37]">
+                  <p className="text-[13px] text-[#25352E]/70 font-medium">
                     {isEn ? 'Average Tajweed Score' : 'গড় তাজবীদ স্কোর'}
                   </p>
-                  <p className="text-[28px] font-bold text-[#024523] tabular-nums mt-1">
+                  <p className="text-[28px] font-bold text-[#0B3D2E] tabular-nums mt-1">
                     {avgTajweed}%
                   </p>
                 </div>
-                <div className="bg-white rounded-xl p-5 border border-emerald-900/12 border-t-[3px] border-t-[#a80c24]">
-                  <p className="text-[13px] text-slate-500 font-medium">
+                <div className="bg-white rounded-xl p-5 border border-[#064E3B]/12 border-t-[3px] border-t-[#a80c24]">
+                  <p className="text-[13px] text-[#25352E]/70 font-medium">
                     {isEn ? 'Total Attendance' : 'মোট উপস্থিতি'}
                   </p>
                   <p className="text-[28px] font-bold text-[#a80c24] tabular-nums mt-1">
@@ -655,37 +698,84 @@ export const PortalModal: React.FC<PortalModalProps> = ({
             )
           )}
 
+          {activeTab === 'my-notices' && (
+            <div className="space-y-4">
+              {notices.length === 0 ? (
+                <div className="bg-white rounded-2xl p-8 border border-[#064E3B]/12 text-center text-[#25352E]/70">
+                  <Bell className="w-9 h-9 text-[#064E3B]/50 mx-auto mb-2.5" />
+                  {isEn
+                    ? 'No academy announcements have been published yet.'
+                    : 'এই মুহূর্তে কোনো নতুন নোটিশ বা ঘোষণা নেই।'}
+                </div>
+              ) : (
+                notices.map((notice) => (
+                  <article
+                    key={notice.id}
+                    className="bg-white rounded-2xl p-5 border border-[#064E3B]/12 border-t-[3px] border-t-[#D4AF37] space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`text-[11.5px] font-bold px-2.5 py-0.5 rounded-full ${
+                          notice.isUrgent
+                            ? 'bg-[#a80c24]/10 text-[#a80c24]'
+                            : 'bg-[#EAF3EE] text-[#064E3B]'
+                        }`}
+                      >
+                        {notice.isUrgent
+                          ? isEn ? 'Urgent' : 'জরুরি'
+                          : notice.category === 'admission'
+                          ? isEn ? 'Admission' : 'ভর্তি'
+                          : notice.category === 'routine'
+                          ? isEn ? 'Routine' : 'রুটিন'
+                          : notice.category === 'exam'
+                          ? isEn ? 'Exam' : 'পরীক্ষা'
+                          : isEn ? 'Announcement' : 'ঘোষণা'}
+                      </span>
+                      <span className="text-[12px] text-[#25352E]/60">{notice.dateLabel}</span>
+                    </div>
+                    <h3 className="text-[17px] font-bold text-[#25352E]">
+                      {isEn ? notice.titleEn || notice.titleBn : notice.titleBn}
+                    </h3>
+                    <p className="text-[14px] text-[#25352E]/80 leading-relaxed">
+                      {isEn ? notice.contentEn || notice.contentBn : notice.contentBn}
+                    </p>
+                  </article>
+                ))
+              )}
+            </div>
+          )}
+
           {activeTab === 'my-profile' && (
-            <div className="bg-white rounded-2xl p-6 border border-emerald-900/12 border-t-[4px] border-t-[#ebb834] max-w-2xl space-y-4">
+            <div className="bg-white rounded-2xl p-6 border border-[#064E3B]/12 border-t-[3px] border-t-[#D4AF37] max-w-2xl space-y-4">
               <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
-                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#036635] to-[#023b1e] text-[#f5cb4f] font-bold text-[22px] flex items-center justify-center border-2 border-[#ebb834]">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#064E3B] to-[#0B3D2E] text-[#E9D8A6] font-bold text-[22px] flex items-center justify-center border-2 border-[#D4AF37]">
                   {user.displayName.slice(0, 1).toUpperCase()}
                 </div>
                 <div>
-                  <h3 className="text-[20px] font-bold text-[#102319]">{user.displayName}</h3>
-                  <p className="text-[13px] text-[#036635] font-semibold">
+                  <h3 className="text-[20px] font-bold text-[#25352E]">{user.displayName}</h3>
+                  <p className="text-[13px] text-[#064E3B] font-semibold">
                     {user.studentId ? `User ID: ${user.studentId}` : user.email}
                   </p>
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4 text-[14px]">
-                <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">
-                  <p className="text-[12px] text-slate-500 font-semibold">
+                <div className="rounded-xl bg-[#EAF3EE]/60 p-3.5 border border-[#064E3B]/8">
+                  <p className="text-[12px] text-[#25352E]/65 font-semibold">
                     {isEn ? 'Student Serial / ID' : 'শিক্ষার্থী আইডি (User ID)'}
                   </p>
-                  <p className="font-bold text-[#102319] mt-0.5">
+                  <p className="font-bold text-[#25352E] mt-0.5">
                     {user.studentId ||
                       (isEn
                         ? 'Will be issued on approval (ELQBD-...)'
                         : 'অনুমোদনের পর তৈরি হবে (ELQBD-...)')}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">
-                  <p className="text-[12px] text-slate-500 font-semibold">
+                <div className="rounded-xl bg-[#EAF3EE]/60 p-3.5 border border-[#064E3B]/8">
+                  <p className="text-[12px] text-[#25352E]/65 font-semibold">
                     {isEn ? 'Account Status' : 'অ্যাকাউন্ট অবস্থা'}
                   </p>
-                  <p className="font-bold text-[#036635] mt-0.5">
+                  <p className="font-bold text-[#064E3B] mt-0.5">
                     {user.accountStatus === 'suspended'
                       ? isEn
                         ? 'Suspended'
@@ -695,37 +785,43 @@ export const PortalModal: React.FC<PortalModalProps> = ({
                       : 'সক্রিয়'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">
-                  <p className="text-[12px] text-slate-500 font-semibold">
+                <div className="rounded-xl bg-[#EAF3EE]/60 p-3.5 border border-[#064E3B]/8">
+                  <p className="text-[12px] text-[#25352E]/65 font-semibold">
                     {isEn ? 'Enrolled Course' : 'নির্ধারিত কোর্স'}
                   </p>
-                  <p className="font-bold text-[#102319] mt-0.5">
+                  <p className="font-bold text-[#25352E] mt-0.5">
                     {user.courseTitle || (isEn ? 'Assigned by Academy' : 'একাডেমি থেকে নির্ধারিত হবে')}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">
-                  <p className="text-[12px] text-slate-500 font-semibold">
+                <div className="rounded-xl bg-[#EAF3EE]/60 p-3.5 border border-[#064E3B]/8">
+                  <p className="text-[12px] text-[#25352E]/65 font-semibold">
                     {isEn ? 'Batch' : 'ব্যাচ'}
                   </p>
-                  <p className="font-bold text-[#102319] mt-0.5">
+                  <p className="font-bold text-[#25352E] mt-0.5">
                     {user.batchName || (isEn ? '1-to-1 Private' : '১-টু-১ ব্যক্তিগত ক্লাস')}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">
-                  <p className="text-[12px] text-slate-500 font-semibold">
+                <div className="rounded-xl bg-[#EAF3EE]/60 p-3.5 border border-[#064E3B]/8">
+                  <p className="text-[12px] text-[#25352E]/65 font-semibold">
                     {isEn ? 'Country' : 'দেশ'}
                   </p>
-                  <p className="font-bold text-[#102319] mt-0.5">{user.country || '—'}</p>
+                  <p className="font-bold text-[#25352E] mt-0.5">{user.country || '—'}</p>
                 </div>
-                <div className="rounded-xl bg-[#f5f9f6] p-3.5 border border-emerald-900/8">
-                  <p className="text-[12px] text-slate-500 font-semibold">
+                <div className="rounded-xl bg-[#EAF3EE]/60 p-3.5 border border-[#064E3B]/8">
+                  <p className="text-[12px] text-[#25352E]/65 font-semibold">
                     {isEn ? 'Phone / WhatsApp' : 'ফোন / হোয়াটসঅ্যাপ'}
                   </p>
-                  <p className="font-bold text-[#102319] mt-0.5 tabular-nums">
+                  <p className="font-bold text-[#25352E] mt-0.5 tabular-nums">
                     {user.phone || '—'}
                   </p>
                 </div>
               </div>
+
+              <p className="text-[12.5px] text-[#25352E]/70 bg-[#F8FAF7] border border-[#064E3B]/10 rounded-xl px-3.5 py-2.5">
+                {isEn
+                  ? 'Protected academic fields (Student ID, Course, Batch, and Account Status) are managed strictly by Academy Admin.'
+                  : 'নিরাপত্তার জন্য শিক্ষার্থী আইডি, কোর্স, ব্যাচ ও অ্যাকাউন্ট স্ট্যাটাস শুধুমাত্র একাডেমি এডমিন কর্তৃক পরিচালিত হয়।'}
+              </p>
             </div>
           )}
         </div>

@@ -346,7 +346,7 @@ export const TRANSLATIONS: Record<
     },
     stats: [
       { value: 'Est. 2020', label: 'Founded' },
-      { value: '25+ Countries', label: 'Global Students' },
+      { value: '300+', label: 'Students Worldwide' },
       { value: '5+ Courses', label: 'Qaida to Hifz' },
       { value: '1-to-1 Live', label: 'Private Classes' },
     ],

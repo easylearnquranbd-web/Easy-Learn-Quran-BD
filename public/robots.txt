@@ -1,7 +1,17 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /student-dashboard/
+Disallow: /teacher-dashboard/
+Disallow: /login/
 
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /student-dashboard/
+Disallow: /teacher-dashboard/
+Disallow: /login/
 
 Sitemap: https://www.easylearnquranbd.com/sitemap.xml

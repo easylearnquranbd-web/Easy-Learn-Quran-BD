@@ -288,11 +288,12 @@ service cloud.firestore {
 
     function isValidInquiry(data) {
       return data.keys().hasAll(['senderUid', 'name', 'email', 'message', 'status', 'createdAt'])
-        && data.keys().hasOnly(['senderUid', 'name', 'email', 'phone', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['senderUid', 'name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt'])
         && isValidId(data.senderUid)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && isValidEmail(data.email)
         && isOptionalString(data, 'phone', 40)
+        && isOptionalString(data, 'subject', 160)
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 1200
         && data.status in ['open', 'resolved']
         && data.createdAt is timestamp;
@@ -678,10 +679,12 @@ service cloud.firestore {
     match /inquiries/{inquiryId} {
       allow get: if isAdmin() && isValidId(inquiryId);
       allow list: if isAdmin();
-      allow create: if isSignedIn()
-        && isValidId(inquiryId)
+      allow create: if isValidId(inquiryId)
         && isValidInquiry(incoming())
-        && incoming().senderUid == request.auth.uid
+        && (
+          (isSignedIn() && incoming().senderUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().senderUid == 'guest')
+        )
         && incoming().status == 'open'
         && incoming().createdAt == request.time;
       allow update: if isAdmin()

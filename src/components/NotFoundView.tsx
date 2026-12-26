@@ -71,7 +71,7 @@ export const NotFoundView: React.FC<NotFoundViewProps> = ({
             {isEn ? 'Official Public Pages' : isAr ? 'الصفحات الرسمية' : 'আমাদের অফিসিয়াল পাতাসমূহ'}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-left">
-            {PUBLIC_ROUTES.map((route) => (
+            {PUBLIC_ROUTES.filter((r) => r.kind === 'home' || r.kind === 'section').map((route) => (
               <a
                 key={route.key}
                 href={route.path}

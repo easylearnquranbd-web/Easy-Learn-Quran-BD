@@ -24,6 +24,8 @@ import {
   X,
 } from 'lucide-react';
 import { db } from '../firebase';
+import { getArticleHref } from '../seo/routes';
+import { mergeWithFlagshipArticles } from '../data/articleMeta';
 import { Reveal } from './Reveal';
 import {
   EMAIL_REGEX,
@@ -509,14 +511,18 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
   const whatsappNumber = (siteSettings?.whatsappNumber || '8801518494454').replace(/[^0-9]/g, '');
 
   const [name, setName] = useState('');
+  const [guardianName, setGuardianName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [country, setCountry] = useState('Bangladesh');
+  const [timezone, setTimezone] = useState('Asia/Dhaka (GMT+6)');
+  const [preferredDays, setPreferredDays] = useState('Sat – Wed');
   const [age, setAge] = useState('10');
   const [genderBatch, setGenderBatch] = useState<'male' | 'female' | 'kids'>('kids');
   const [courseId, setCourseId] = useState(courses[0]?.id || 'course-noorani-qaida');
   const [preferredTime, setPreferredTime] = useState('আলোচনা সাপেক্ষে নির্ধারণ করব');
   const [notes, setNotes] = useState('');
+  const [bookingRef, setBookingRef] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -554,6 +560,18 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
     }
 
     const chosenCourse = courses.find((c) => c.id === courseId) || courses[0];
+    const generatedRef = `ELQ-TR-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const combinedNotes = [
+      `Ref: ${generatedRef}`,
+      guardianName.trim() ? `Guardian: ${guardianName.trim()}` : '',
+      timezone.trim() ? `Timezone: ${timezone.trim()}` : '',
+      preferredDays.trim() ? `Days: ${preferredDays.trim()}` : '',
+      notes.trim(),
+    ]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, FIELD_LIMITS.notes);
+
     setSubmitting(true);
     try {
       await addDoc(collection(db, 'trialBookings'), {
@@ -566,13 +584,15 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
         courseId: chosenCourse?.id || 'course-noorani-qaida',
         courseTitle: (chosenCourse?.titleBn || 'কুরআন শিক্ষা').slice(0, FIELD_LIMITS.title),
         preferredTime: (preferredTime.trim() || 'আলোচনা সাপেক্ষে').slice(0, 80),
-        notes: notes.trim().slice(0, FIELD_LIMITS.notes),
+        notes: combinedNotes,
         status: 'pending',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      setBookingRef(generatedRef);
       setSubmitted(true);
       setName('');
+      setGuardianName('');
       setEmail('');
       setPhone('');
       setNotes('');
@@ -648,12 +668,17 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <h3 className="text-[22px] font-bold text-[#102319]">
-                    {isEn ? 'Trial Request Received!' : 'আলহামদুলিল্লাহ! ফ্রি ট্রায়াল বুকিং গৃহীত হয়েছে'}
+                    {isEn ? 'Trial Request Received!' : 'আলহামদুলিল্লাহ! ফ্রি ট্রায়াল অনুরোধ গৃহীত হয়েছে'}
                   </h3>
+                  {bookingRef && (
+                    <p className="inline-block px-4 py-1.5 rounded-full bg-[#eef7f1] border border-[#036635]/20 text-[#024523] font-bold text-[13.5px] tabular-nums">
+                      {isEn ? `Booking Reference: ${bookingRef}` : `বুকিং রেফারেন্স: ${bookingRef}`}
+                    </p>
+                  )}
                   <p className="text-[14.5px] text-slate-600 max-w-md mx-auto">
                     {isEn
-                      ? 'Our coordinator will contact you via WhatsApp or email shortly to confirm your preferred trial time.'
-                      : 'আমাদের একাডেমি প্রতিনিধি শীঘ্রই হোয়াটসঅ্যাপ বা ইমেইলে যোগাযোগ করে আপনার ফ্রি ক্লাসের সময় নিশ্চিত করবেন, ইনশাআল্লাহ।'}
+                      ? 'Note: Submitting this request does not auto-confirm a slot. Our admin team will contact you via WhatsApp or email to confirm your teacher and schedule.'
+                      : 'বিশেষ দ্রষ্টব্য: আবেদন জমা দিলেই ক্লাসের সময় স্বয়ংক্রিয়ভাবে নিশ্চিত হয় না। আমাদের এডমিন টিম শীঘ্রই হোয়াটসঅ্যাপ বা ইমেইলে যোগাযোগ করে শিক্ষক ও সময় নিশ্চিত করবেন, ইনশাআল্লাহ।'}
                   </p>
                   <button
                     type="button"
@@ -668,7 +693,7 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                        {isEn ? 'Student / Parent Name *' : 'শিক্ষার্থী বা অভিভাবকের নাম *'}
+                        {isEn ? 'Student Name *' : 'শিক্ষার্থীর নাম *'}
                       </label>
                       <input
                         type="text"
@@ -679,6 +704,20 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                         className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
                       />
                     </div>
+                    <div>
+                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                        {isEn ? 'Parent / Guardian Name' : 'অভিভাবকের নাম (প্রযোজ্য হলে)'}
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={FIELD_LIMITS.displayName}
+                        value={guardianName}
+                        onChange={(e) => setGuardianName(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px]"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                         {isEn ? 'WhatsApp / Mobile *' : 'হোয়াটসঅ্যাপ / মোবাইল নম্বর *'}
@@ -692,6 +731,25 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
                         placeholder="+880 1XXXXXXXXX"
                         className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14.5px] tabular-nums"
                       />
+                    </div>
+                    <div>
+                      <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                        {isEn ? 'Time Zone' : 'টাইম জোন'}
+                      </label>
+                      <select
+                        value={timezone}
+                        onChange={(e) => setTimezone(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
+                      >
+                        <option value="Asia/Dhaka (GMT+6)">Bangladesh (GMT+6)</option>
+                        <option value="Europe/London (GMT/BST)">UK — London (GMT/BST)</option>
+                        <option value="Europe/Berlin (CET/CEST)">Europe — CET/CEST</option>
+                        <option value="America/New_York (EST/EDT)">USA / Canada East (EST/EDT)</option>
+                        <option value="America/Chicago (CST/CDT)">USA Central (CST/CDT)</option>
+                        <option value="America/Los_Angeles (PST/PDT)">USA West (PST/PDT)</option>
+                        <option value="Asia/Riyadh (GMT+3)">Middle East / KSA (GMT+3)</option>
+                        <option value="Australia/Sydney (AEST)">Australia (AEST)</option>
+                      </select>
                     </div>
                   </div>
 
@@ -786,6 +844,19 @@ export const FreeTrialSection: React.FC<FreeTrialSectionProps> = ({
 
                   <div>
                     <label className="block text-[13px] font-semibold text-slate-700 mb-1">
+                      {isEn ? 'Preferred Class Days' : 'পছন্দের ক্লাসের দিনসমূহ'}
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={preferredDays}
+                      onChange={(e) => setPreferredDays(e.target.value)}
+                      placeholder={isEn ? 'e.g. Mon, Wed, Fri or Sat – Wed' : 'যেমন: শনি–বুধ বা সোম, বুধ, শুক্র'}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#f8faf8] border border-slate-200 focus:border-[#036635] focus:outline-none text-[14px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-700 mb-1">
                       {isEn ? 'Short Note (Optional)' : 'সংক্ষিপ্ত মন্তব্য (ঐচ্ছিক)'}
                     </label>
                     <textarea
@@ -832,15 +903,18 @@ interface ResourcesSectionProps {
   lang: Language;
   articles: Article[];
   onReadArticle: (article: Article) => void;
+  onNavigatePath?: (path: string) => void;
 }
 
 export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
   lang,
   articles,
   onReadArticle,
+  onNavigatePath,
 }) => {
   const isEn = lang === 'en';
   const [filter, setFilter] = useState<'all' | ArticleCategory>('all');
+  const [search, setSearch] = useState('');
 
   const labels: Record<'all' | ArticleCategory, string> = {
     all: isEn ? 'All Resources' : 'সকল লেখা',
@@ -850,7 +924,19 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
     masail: isEn ? 'Hifz & Masail' : 'হিফজ ও মাসায়েল',
   };
 
-  const visible = filter === 'all' ? articles : articles.filter((a) => a.category === filter);
+  const merged = mergeWithFlagshipArticles(articles);
+  const query = search.trim().toLowerCase();
+  const visible = merged.filter((a) => {
+    const matchesCat = filter === 'all' || a.category === filter;
+    if (!matchesCat) return false;
+    if (!query) return true;
+    return (
+      a.titleEn.toLowerCase().includes(query) ||
+      a.titleBn.toLowerCase().includes(query) ||
+      a.excerptEn.toLowerCase().includes(query) ||
+      a.excerptBn.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <section
@@ -859,7 +945,7 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         <Reveal>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-9">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-7">
             <div className="max-w-2xl">
               <p className="text-[13.5px] font-bold text-[#a80c24] mb-1.5">
                 {isEn ? 'Blog & Islamic Resources' : 'ব্লগ ও ইসলামিক শিক্ষাসামগ্রী'}
@@ -888,60 +974,90 @@ export const ResourcesSection: React.FC<ResourcesSectionProps> = ({
               ))}
             </div>
           </div>
+          <div className="mb-8 max-w-md">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={isEn ? 'Search articles, Tajweed guides, duas...' : 'প্রবন্ধ, তাজবীদ গাইড বা দোয়া খুঁজুন...'}
+              className="w-full px-4 py-2.5 rounded-xl bg-[#f8faf8] border border-emerald-900/15 focus:border-[#036635] focus:outline-none text-[14px]"
+            />
+          </div>
         </Reveal>
 
         {visible.length === 0 ? (
           <div className="bg-[#f8fbf8] border border-emerald-900/12 rounded-2xl p-10 text-center space-y-3">
             <BookOpen className="w-9 h-9 text-[#036635]/60 mx-auto" />
             <p className="text-[15px] font-semibold text-[#102319]">
-              {isEn ? 'No articles found in this category yet.' : 'এই বিভাগে এখনো কোনো প্রবন্ধ যুক্ত হয়নি।'}
+              {isEn ? 'No articles match your search.' : 'এই বিভাগে বা অনুসন্ধানে কোনো প্রবন্ধ পাওয়া যায়নি।'}
             </p>
             <button
               type="button"
-              onClick={() => setFilter('all')}
+              onClick={() => {
+                setFilter('all');
+                setSearch('');
+              }}
               className="px-5 py-2 rounded-full bg-[#036635] hover:bg-[#024523] text-white text-[13px] font-bold cursor-pointer"
             >
               {isEn ? 'Show All Guides' : 'সব প্রবন্ধ দেখুন'}
             </button>
           </div>
         ) : (
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {visible.map((art, idx) => (
-            <Reveal key={art.id} delay={idx * 65}>
-              <article className="card-islamic-hover h-full bg-[#fafcf9] hover:bg-white rounded-2xl border border-emerald-900/12 border-t-[4px] border-t-[#ebb834] p-5 flex flex-col justify-between transition-colors">
-                <div>
-                  <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-semibold text-[#036635] mb-2.5">
-                    <span>{labels[art.category]}</span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span className="text-slate-500">{isEn ? art.readTimeEn : art.readTimeBn}</span>
-                  </div>
-                  {art.arabicVerse && (
-                    <p
-                      className="font-arabic text-[17px] text-[#024523] bg-[#eef6f0] rounded-xl px-3 py-2 text-center mb-3"
-                      dir="rtl"
-                    >
-                      {art.arabicVerse}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visible.map((art, idx) => {
+            const href = getArticleHref(art.id);
+            const hasDedicatedPage = href !== '/blog/';
+            return (
+              <Reveal key={art.id} delay={idx * 65}>
+                <article className="card-islamic-hover h-full bg-[#fafcf9] hover:bg-white rounded-2xl border border-emerald-900/12 border-t-[4px] border-t-[#ebb834] p-5 flex flex-col justify-between transition-colors">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-semibold text-[#036635] mb-2.5">
+                      <span>{labels[art.category]}</span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span className="text-slate-500">{isEn ? art.readTimeEn : art.readTimeBn}</span>
+                    </div>
+                    {art.arabicVerse && (
+                      <p
+                        className="font-arabic text-[17px] text-[#024523] bg-[#eef6f0] rounded-xl px-3 py-2 text-center mb-3"
+                        dir="rtl"
+                      >
+                        {art.arabicVerse}
+                      </p>
+                    )}
+                    <h3 className="text-[17.5px] font-bold text-[#102319] leading-snug">
+                      {isEn ? art.titleEn : art.titleBn}
+                    </h3>
+                    <p className="text-[13.5px] text-slate-600 leading-[1.65] mt-2 line-clamp-3">
+                      {isEn ? art.excerptEn : art.excerptBn}
                     </p>
-                  )}
-                  <h3 className="text-[17.5px] font-bold text-[#102319] leading-snug">
-                    {isEn ? art.titleEn : art.titleBn}
-                  </h3>
-                  <p className="text-[13.5px] text-slate-600 leading-[1.65] mt-2 line-clamp-3">
-                    {isEn ? art.excerptEn : art.excerptBn}
-                  </p>
-                </div>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => onReadArticle(art)}
-                  className="mt-5 pt-3 border-t border-emerald-900/10 w-full inline-flex items-center justify-between text-[13.5px] font-bold text-[#036635] hover:text-[#a80c24] transition-colors cursor-pointer"
-                >
-                  <span>{isEn ? 'Read Full Guide' : 'সম্পূর্ণ পড়ুন'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </article>
-            </Reveal>
-          ))}
+                  {hasDedicatedPage && onNavigatePath ? (
+                    <a
+                      href={href}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigatePath(href);
+                      }}
+                      className="mt-5 pt-3 border-t border-emerald-900/10 w-full inline-flex items-center justify-between text-[13.5px] font-bold text-[#036635] hover:text-[#a80c24] transition-colors"
+                    >
+                      <span>{isEn ? 'Read Full Article' : 'সম্পূর্ণ পড়ুন'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onReadArticle(art)}
+                      className="mt-5 pt-3 border-t border-emerald-900/10 w-full inline-flex items-center justify-between text-[13.5px] font-bold text-[#036635] hover:text-[#a80c24] transition-colors cursor-pointer"
+                    >
+                      <span>{isEn ? 'Read Full Guide' : 'সম্পূর্ণ পড়ুন'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </article>
+              </Reveal>
+            );
+          })}
         </div>
         )}
       </div>

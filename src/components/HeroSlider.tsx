@@ -46,13 +46,15 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
     return slide;
   });
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
+    if (isPaused) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, 8000);
     return () => window.clearInterval(timer);
-  }, [slides.length]);
+  }, [slides.length, isPaused]);
 
   const currentSlide = slides[activeIndex];
 
@@ -67,7 +69,11 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   return (
     <section
       id="home"
-      className="relative w-full overflow-hidden bg-[#024523] min-h-[440px] sm:min-h-[500px] lg:min-h-[560px] flex items-center scroll-mt-14"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
+      className="relative w-full overflow-hidden bg-[#0B3D2E] min-h-[450px] sm:min-h-[510px] lg:min-h-[570px] flex items-center scroll-mt-14"
     >
       {/* Background slides */}
       {slides.map((slide, idx) => (
@@ -89,16 +95,16 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
               idx === activeIndex ? 'animate-hero-zoom' : ''
             }`}
           />
-          {/* Rich emerald Islamic gradient scrim + soft geometric lattice */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#013118] via-[#024523]/88 md:via-[#024523]/72 to-[#024523]/22" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#012b15]/68 via-transparent to-[#012d16]/32" />
+          {/* Deep Islamic emerald gradient scrim + subtle geometric lattice */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#07291F] via-[#0B3D2E]/88 md:via-[#064E3B]/74 to-[#0B3D2E]/22" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#052119]/72 via-transparent to-[#07291F]/34" />
           <div
             aria-hidden="true"
             className="absolute inset-0 islamic-lattice-dark opacity-70 mix-blend-screen pointer-events-none"
           />
           <div
             aria-hidden="true"
-            className="absolute -left-24 top-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(235,184,52,0.16),transparent_65%)] pointer-events-none"
+            className="animate-float-gentle absolute -left-24 top-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.16),transparent_65%)] pointer-events-none"
           />
         </div>
       ))}
@@ -167,7 +173,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
             <button
               type="button"
               onClick={() => onPrimaryAction(activeIndex)}
-              className="btn-gold-shimmer inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-gradient-to-r from-[#ebb834] via-[#f5cb4f] to-[#dfa621] text-[#11241a] font-bold text-[14.5px] sm:text-[15.5px] shadow-md cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-gold-shimmer inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-gradient-to-r from-[#D4AF37] via-[#E9D8A6] to-[#D4AF37] text-[#0B3D2E] font-bold text-[14.5px] sm:text-[15.5px] shadow-md cursor-pointer whitespace-nowrap shrink-0"
             >
               <GraduationCap className="w-5 h-5 shrink-0" />
               {currentSlide.primaryCta}
