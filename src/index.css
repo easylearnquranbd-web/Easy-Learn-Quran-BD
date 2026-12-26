@@ -366,26 +366,31 @@
   animation: modalZoomIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Scroll reveal variants — dignified architectural settling */
+/* Scroll reveal variants — visible by default for SSR/no-JS, settles smoothly on scroll */
 .reveal-base {
-  opacity: 0;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
   transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.reveal-up {
+.reveal-base.reveal-pending {
+  opacity: 0;
+}
+
+.reveal-base.reveal-pending.reveal-up {
   transform: translate3d(0, 18px, 0);
 }
 
-.reveal-left {
+.reveal-base.reveal-pending.reveal-left {
   transform: translate3d(-18px, 0, 0);
 }
 
-.reveal-right {
+.reveal-base.reveal-pending.reveal-right {
   transform: translate3d(18px, 0, 0);
 }
 
-.reveal-scale {
+.reveal-base.reveal-pending.reveal-scale {
   transform: scale(0.97) translate3d(0, 10px, 0);
 }
 

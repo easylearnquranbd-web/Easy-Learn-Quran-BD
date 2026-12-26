@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   addDoc,
   collection,
@@ -30,6 +30,7 @@ import { TRANSLATIONS } from '../i18n';
 import { getCourseDetailHref, getSectionHref } from '../seo/routes';
 import {
   ALL_DIASPORA_COUNTRIES,
+  convertBstTime,
   convertBstToZone,
   DIASPORA_REGIONS,
   getLiveTimeInZone,
@@ -189,6 +190,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
   const [noticeFilter, setNoticeFilter] = useState<'all' | 'urgent' | 'general' | 'exam'>('all');
 
   // Routine global diaspora region & country selector (Europe primary focus)
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [regionId, setRegionId] = useState<DiasporaRegion['id']>('europe');
   const [countryId, setCountryId] = useState<string>('uk');
   const activeRegion =
@@ -825,7 +830,7 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                     }`}
                   >
                     <span>{lang === 'en' ? c.nameEn : c.nameBn}</span>
-                    {isSelected && (
+                    {isSelected && mounted && (
                       <span className="text-[11px] font-bold text-[#a80c24] tabular-nums">
                         · {getLiveTimeInZone(c.ianaZone)}
                       </span>
@@ -888,12 +893,16 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
                       : '07:00'
                     : slot.timeBst; // Europe primary anchors
 
-                const localTime = convertBstToZone(
-                  bstAnchor,
-                  activeCountry.ianaZone,
-                  activeCountry.offsetFromBst
-                );
-                const bdTime = convertBstToZone(bstAnchor, 'Asia/Dhaka', 0);
+                const localTime = mounted
+                  ? convertBstToZone(
+                      bstAnchor,
+                      activeCountry.ianaZone,
+                      activeCountry.offsetFromBst
+                    )
+                  : convertBstTime(bstAnchor, activeCountry.offsetFromBst);
+                const bdTime = mounted
+                  ? convertBstToZone(bstAnchor, 'Asia/Dhaka', 0)
+                  : convertBstTime(bstAnchor, 0);
 
                 return (
                   <div

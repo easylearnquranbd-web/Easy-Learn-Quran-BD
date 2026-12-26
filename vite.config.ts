@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
 import {
   getRedirectTarget,
   getRouteByPath,
@@ -29,9 +29,38 @@ function getTodayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export default defineConfig(() => {
+export default defineConfig(({ isSsrBuild }) => {
+  const realFirebasePath = path.resolve(__dirname, 'src/firebase.ts');
+  const ssrFirebasePath = path.resolve(__dirname, 'src/firebase.ssr.ts');
+
+  const ssrFirebaseStubPlugin: Plugin = {
+    name: 'ssr-firebase-stub',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (
+        source === ssrFirebasePath ||
+        importer === ssrFirebasePath ||
+        !source.includes('firebase')
+      ) {
+        return null;
+      }
+      const resolved = await this.resolve(source, importer, {
+        ...options,
+        skipSelf: true,
+      });
+      if (
+        resolved &&
+        path.normalize(resolved.id.split('?')[0]) === path.normalize(realFirebasePath)
+      ) {
+        return ssrFirebasePath;
+      }
+      return null;
+    },
+  };
+
   return {
     plugins: [
+      ...(isSsrBuild ? [ssrFirebaseStubPlugin] : []),
       react(),
       tailwindcss(),
       // Generates unique static SEO HTML pages for all 31 canonical routes,
@@ -51,7 +80,7 @@ export default defineConfig(() => {
           },
         },
         closeBundle(error?: Error): void {
-          if (error) return;
+          if (error || isSsrBuild) return;
           const distDir = path.resolve(__dirname, 'dist');
           const baseIndexPath = path.join(distDir, 'index.html');
           if (!fs.existsSync(baseIndexPath)) return;
@@ -208,31 +237,33 @@ export default defineConfig(() => {
     optimizeDeps: {
       include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
-    build: {
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined;
-            if (id.includes('firebase/firestore') || id.includes('@firebase/firestore')) {
-              return 'vendor-firestore';
-            }
-            if (id.includes('firebase/auth') || id.includes('@firebase/auth')) {
-              return 'vendor-auth';
-            }
-            if (id.includes('firebase') || id.includes('@firebase')) {
-              return 'vendor-firebase';
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons';
-            }
-            if (id.includes('react-dom') || id.includes('/react/')) {
-              return 'vendor-react';
-            }
-            return undefined;
+    build: isSsrBuild
+      ? {}
+      : {
+          rollupOptions: {
+            output: {
+              manualChunks(id) {
+                if (!id.includes('node_modules')) return undefined;
+                if (id.includes('firebase/firestore') || id.includes('@firebase/firestore')) {
+                  return 'vendor-firestore';
+                }
+                if (id.includes('firebase/auth') || id.includes('@firebase/auth')) {
+                  return 'vendor-auth';
+                }
+                if (id.includes('firebase') || id.includes('@firebase')) {
+                  return 'vendor-firebase';
+                }
+                if (id.includes('lucide-react')) {
+                  return 'vendor-icons';
+                }
+                if (id.includes('react-dom') || id.includes('/react/')) {
+                  return 'vendor-react';
+                }
+                return undefined;
+              },
+            },
           },
         },
-      },
-    },
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {

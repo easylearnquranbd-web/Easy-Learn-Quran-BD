@@ -27,7 +27,7 @@ export const Reveal: React.FC<RevealProps> = ({
   className = '',
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     const node = ref.current;
@@ -38,15 +38,21 @@ export const Reveal: React.FC<RevealProps> = ({
       !('IntersectionObserver' in window) ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      setVisible(true);
       return;
     }
+
+    const rect = node.getBoundingClientRect();
+    if (rect.top <= window.innerHeight * 0.96) {
+      return;
+    }
+
+    setPending(true);
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setVisible(true);
+            setPending(false);
             observer.disconnect();
             break;
           }
@@ -63,7 +69,7 @@ export const Reveal: React.FC<RevealProps> = ({
   return (
     <div
       ref={ref}
-      className={`reveal-base ${VARIANT_CLASSES[variant]} ${visible ? 'reveal-visible' : ''} ${className}`}
+      className={`reveal-base ${VARIANT_CLASSES[variant]} ${pending ? 'reveal-pending' : 'reveal-visible'} ${className}`}
       style={delay > 0 ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}

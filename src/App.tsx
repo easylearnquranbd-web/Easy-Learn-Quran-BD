@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { type ComponentType, Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { onAuthStateChanged, sendEmailVerification, signOut } from 'firebase/auth';
 import {
   collection,
@@ -56,19 +56,40 @@ import { PageBanner } from './components/PageBanner';
 import { HomePage } from './components/HomePage';
 import { SeoHead } from './components/SeoHead';
 
-const CourseDetailPage = lazy(() =>
+import type { CourseDetailPage as CourseDetailPageType } from './components/CourseDetailPage';
+import type { BlogArticlePage as BlogArticlePageType } from './components/BlogArticlePage';
+import type { PolicyPage as PolicyPageType } from './components/PolicyPage';
+import type { AcademySections as AcademySectionsType } from './components/AcademySections';
+import type { TrustSections as TrustSectionsType } from './components/TrustSections';
+import type { NotFoundView as NotFoundViewType } from './components/NotFoundView';
+
+export interface PublicRouteComponents {
+  CourseDetailPage?: typeof CourseDetailPageType;
+  BlogArticlePage?: typeof BlogArticlePageType;
+  PolicyPage?: typeof PolicyPageType;
+  AcademySections?: typeof AcademySectionsType;
+  TrustSections?: typeof TrustSectionsType;
+  NotFoundView?: typeof NotFoundViewType;
+}
+
+export interface AppProps {
+  initialPath?: string;
+  publicComponents?: PublicRouteComponents;
+}
+
+const LazyCourseDetailPage = lazy(() =>
   import('./components/CourseDetailPage').then((m) => ({ default: m.CourseDetailPage }))
 );
-const BlogArticlePage = lazy(() =>
+const LazyBlogArticlePage = lazy(() =>
   import('./components/BlogArticlePage').then((m) => ({ default: m.BlogArticlePage }))
 );
-const PolicyPage = lazy(() =>
+const LazyPolicyPage = lazy(() =>
   import('./components/PolicyPage').then((m) => ({ default: m.PolicyPage }))
 );
-const AcademySections = lazy(() =>
+const LazyAcademySections = lazy(() =>
   import('./components/AcademySections').then((m) => ({ default: m.AcademySections }))
 );
-const TrustSections = lazy(() =>
+const LazyTrustSections = lazy(() =>
   import('./components/TrustSections').then((m) => ({ default: m.TrustSections }))
 );
 const ArticleReaderModal = lazy(() =>
@@ -89,7 +110,7 @@ const AuthModal = lazy(() =>
 const PortalModal = lazy(() =>
   import('./components/PortalModal').then((m) => ({ default: m.PortalModal }))
 );
-const NotFoundView = lazy(() =>
+const LazyNotFoundView = lazy(() =>
   import('./components/NotFoundView').then((m) => ({ default: m.NotFoundView }))
 );
 import {
@@ -99,7 +120,20 @@ import {
   normalizePathname,
 } from './seo/routes';
 
-function AppContent() {
+function AppContent({ initialPath, publicComponents }: AppProps) {
+  const CourseDetailPage: ComponentType<Parameters<typeof CourseDetailPageType>[0]> =
+    publicComponents?.CourseDetailPage || LazyCourseDetailPage;
+  const BlogArticlePage: ComponentType<Parameters<typeof BlogArticlePageType>[0]> =
+    publicComponents?.BlogArticlePage || LazyBlogArticlePage;
+  const PolicyPage: ComponentType<Parameters<typeof PolicyPageType>[0]> =
+    publicComponents?.PolicyPage || LazyPolicyPage;
+  const AcademySections: ComponentType<Parameters<typeof AcademySectionsType>[0]> =
+    publicComponents?.AcademySections || LazyAcademySections;
+  const TrustSections: ComponentType<Parameters<typeof TrustSectionsType>[0]> =
+    publicComponents?.TrustSections || LazyTrustSections;
+  const NotFoundView: ComponentType<Parameters<typeof NotFoundViewType>[0]> =
+    publicComponents?.NotFoundView || LazyNotFoundView;
+
   const [lang, setLang] = useState<Language>('bn');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -133,6 +167,10 @@ function AppContent() {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const [currentPath, setCurrentPath] = useState<string>(() => {
+    if (initialPath) {
+      const redirect = getRedirectTarget(initialPath);
+      return redirect || normalizePathname(initialPath);
+    }
     if (typeof window === 'undefined') return '/';
     const redirect = getRedirectTarget(window.location.pathname);
     if (redirect) {
@@ -1060,10 +1098,10 @@ function AppContent() {
   );
 }
 
-export default function App() {
+export default function App(props: AppProps) {
   return (
     <ErrorBoundary>
-      <AppContent />
+      <AppContent {...props} />
     </ErrorBoundary>
   );
 }

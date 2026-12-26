@@ -38,7 +38,10 @@ export const Footer: React.FC<FooterProps> = ({
   const t = TRANSLATIONS[lang];
   const isEn = lang === 'en';
   const isAr = lang === 'ar';
-  const year = new Date().getFullYear();
+  const [year, setYear] = React.useState(2026);
+  React.useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
 
   const helplinePhone = (siteSettings?.helplinePhone || ACADEMY_WHATSAPP_DISPLAY).trim();
   const helplineTel = helplinePhone.replace(/[^0-9+]/g, '');

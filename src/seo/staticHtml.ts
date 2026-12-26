@@ -208,7 +208,11 @@ function buildNoscriptBlock(route: PublicRouteDef): string {
     </noscript>`;
 }
 
-export function injectRouteSeoHtml(templateHtml: string, route: PublicRouteDef): string {
+export function injectRouteSeoHtml(
+  templateHtml: string,
+  route: PublicRouteDef,
+  bodyHtml?: string
+): string {
   const canonicalUrl = getCanonicalUrl(route);
   const titleEsc = escapeHtml(route.titleBn);
   const descEsc = escapeHtml(route.descriptionBn);
@@ -216,46 +220,47 @@ export function injectRouteSeoHtml(templateHtml: string, route: PublicRouteDef):
   const jsonLdStr = safeJsonForScript(buildRouteJsonLd(route));
 
   let html = templateHtml;
-  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${titleEsc}</title>`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${titleEsc}</title>`);
   html = html.replace(
     /<meta\s+name="description"\s+content="[\s\S]*?"\s*\/>/,
-    `<meta name="description" content="${descEsc}" />`
+    () => `<meta name="description" content="${descEsc}" />`
   );
   html = html.replace(
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/,
-    `<link rel="canonical" href="${urlEsc}" />`
+    () => `<link rel="canonical" href="${urlEsc}" />`
   );
   html = html.replace(
     /<meta\s+property="og:type"\s+content="[^"]*"\s*\/>/,
-    `<meta property="og:type" content="${route.kind === 'blog-article' ? 'article' : 'website'}" />`
+    () =>
+      `<meta property="og:type" content="${route.kind === 'blog-article' ? 'article' : 'website'}" />`
   );
   html = html.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
-    `<meta property="og:url" content="${urlEsc}" />`
+    () => `<meta property="og:url" content="${urlEsc}" />`
   );
   html = html.replace(
     /<meta\s+property="og:title"\s+content="[\s\S]*?"\s*\/>/,
-    `<meta property="og:title" content="${titleEsc}" />`
+    () => `<meta property="og:title" content="${titleEsc}" />`
   );
   html = html.replace(
     /<meta\s+property="og:description"\s+content="[\s\S]*?"\s*\/>/,
-    `<meta property="og:description" content="${descEsc}" />`
+    () => `<meta property="og:description" content="${descEsc}" />`
   );
   html = html.replace(
     /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/>/,
-    `<meta name="twitter:url" content="${urlEsc}" />`
+    () => `<meta name="twitter:url" content="${urlEsc}" />`
   );
   html = html.replace(
     /<meta\s+name="twitter:title"\s+content="[\s\S]*?"\s*\/>/,
-    `<meta name="twitter:title" content="${titleEsc}" />`
+    () => `<meta name="twitter:title" content="${titleEsc}" />`
   );
   html = html.replace(
     /<meta\s+name="twitter:description"\s+content="[\s\S]*?"\s*\/>/,
-    `<meta name="twitter:description" content="${descEsc}" />`
+    () => `<meta name="twitter:description" content="${descEsc}" />`
   );
   html = html.replace(
     /<script\s+type="application\/ld\+json"\s+id="academy-jsonld">[\s\S]*?<\/script>/,
-    `<script type="application/ld+json" id="academy-jsonld">\n${jsonLdStr}\n    </script>`
+    () => `<script type="application/ld+json" id="academy-jsonld">\n${jsonLdStr}\n    </script>`
   );
   if (route.kind !== 'home') {
     html = html.replace(
@@ -263,7 +268,15 @@ export function injectRouteSeoHtml(templateHtml: string, route: PublicRouteDef):
       ''
     );
   }
-  html = html.replace(/<noscript>\s*<main>[\s\S]*?<\/main>\s*<\/noscript>/, buildNoscriptBlock(route));
+  if (typeof bodyHtml === 'string') {
+    html = html.replace(
+      /<div\s+id="root">[\s\S]*?<\/div>/,
+      () => `<div id="root">${bodyHtml}</div>`
+    );
+  }
+  html = html.replace(/<noscript>\s*<main>[\s\S]*?<\/main>\s*<\/noscript>/, () =>
+    buildNoscriptBlock(route)
+  );
   return html;
 }
 
