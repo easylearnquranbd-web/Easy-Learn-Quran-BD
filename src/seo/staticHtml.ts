@@ -1,4 +1,5 @@
 import {
+  ACADEMY_ALT_NAME_EN,
   ACADEMY_EMAIL,
   ACADEMY_FACEBOOK,
   ACADEMY_FOUNDED,
@@ -56,11 +57,12 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
       '@type': 'EducationalOrganization',
       '@id': `${SITE_ORIGIN}/#organization`,
       name: ACADEMY_NAME_EN,
-      alternateName: [ACADEMY_NAME_BN, ACADEMY_NAME_AR],
+      alternateName: [ACADEMY_ALT_NAME_EN, ACADEMY_NAME_BN, ACADEMY_NAME_AR],
       url: homeUrl,
       logo: logoUrl,
       image: ogBannerUrl,
-      description: PUBLIC_ROUTES[0].descriptionEn,
+      description:
+        'International online Quran learning academy based in Bangladesh with local presence in Kishoreganj, serving students worldwide with 1-to-1 live classes since 2020.',
       foundingDate: ACADEMY_FOUNDED,
       founder: {
         '@type': 'Person',
@@ -71,7 +73,10 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
       email: ACADEMY_EMAIL,
       telephone: ACADEMY_WHATSAPP_DISPLAY,
       areaServed: 'Worldwide',
-      availableLanguage: ['Bengali', 'English', 'Arabic'],
+      location: {
+        '@type': 'Place',
+        name: 'Bangladesh',
+      },
       contactPoint: [
         {
           '@type': 'ContactPoint',
@@ -82,17 +87,13 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
           availableLanguage: ['Bengali', 'English', 'Arabic'],
         },
       ],
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: 'Dhaka',
-        addressCountry: 'BD',
-      },
       sameAs: [ACADEMY_FACEBOOK, ACADEMY_INSTAGRAM],
     },
     {
       '@type': 'WebSite',
       '@id': `${SITE_ORIGIN}/#website`,
-      name: `${ACADEMY_NAME_EN} | ${ACADEMY_NAME_BN}`,
+      name: ACADEMY_NAME_EN,
+      alternateName: [ACADEMY_ALT_NAME_EN, ACADEMY_NAME_BN, ACADEMY_NAME_AR],
       url: homeUrl,
       inLanguage: ['bn', 'en', 'ar'],
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
@@ -144,11 +145,7 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
       name: route.breadcrumbEn,
       description: route.descriptionEn,
       url: canonicalUrl,
-      provider: {
-        '@type': 'EducationalOrganization',
-        name: ACADEMY_NAME_EN,
-        sameAs: homeUrl,
-      },
+      provider: { '@id': `${SITE_ORIGIN}/#organization` },
       hasCourseInstance: {
         '@type': 'CourseInstance',
         courseMode: 'online',
@@ -165,12 +162,7 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
       url: canonicalUrl,
       mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
       inLanguage: 'bn',
-      author: {
-        '@type': 'Organization',
-        name: ACADEMY_NAME_BN,
-        alternateName: ACADEMY_NAME_EN,
-        url: homeUrl,
-      },
+      author: { '@id': `${SITE_ORIGIN}/#organization` },
       publisher: { '@id': `${SITE_ORIGIN}/#organization` },
       image: ogBannerUrl,
     });
@@ -234,6 +226,10 @@ export function injectRouteSeoHtml(
     /<meta\s+property="og:type"\s+content="[^"]*"\s*\/>/,
     () =>
       `<meta property="og:type" content="${route.kind === 'blog-article' ? 'article' : 'website'}" />`
+  );
+  html = html.replace(
+    /<meta\s+property="og:site_name"\s+content="[\s\S]*?"\s*\/>/,
+    () => `<meta property="og:site_name" content="${escapeHtml(ACADEMY_NAME_EN)}" />`
   );
   html = html.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,

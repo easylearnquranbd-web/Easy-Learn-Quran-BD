@@ -1,5 +1,6 @@
 export const SITE_ORIGIN = 'https://www.easylearnquranbd.com';
 export const ACADEMY_NAME_EN = 'Easy Learn Quran Bangladesh';
+export const ACADEMY_ALT_NAME_EN = 'Easy Learn Quran BD';
 export const ACADEMY_NAME_BN = 'সহজ কুরআন শিক্ষা বাংলাদেশ';
 export const ACADEMY_NAME_AR = 'من السهل تعليم القرآن الكريم بنغلاديش';
 export const ACADEMY_FOUNDED = '2020';

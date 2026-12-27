@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { getArticleBySlug } from '../data/articleMeta';
 import {
+  ACADEMY_ALT_NAME_EN,
   ACADEMY_EMAIL,
   ACADEMY_FACEBOOK,
   ACADEMY_FOUNDED,
@@ -218,20 +218,26 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         '@type': 'EducationalOrganization',
         '@id': `${origin}/#organization`,
         name: ACADEMY_NAME_EN,
-        alternateName: [ACADEMY_NAME_BN, ACADEMY_NAME_AR],
+        alternateName: [ACADEMY_ALT_NAME_EN, ACADEMY_NAME_BN, ACADEMY_NAME_AR],
         url: homeUrl,
         logo: logoUrl,
         image: ogBannerUrl,
-        description: PUBLIC_ROUTES[0].descriptionEn,
+        description:
+          'International online Quran learning academy based in Bangladesh with local presence in Kishoreganj, serving students worldwide with 1-to-1 live classes since 2020.',
         foundingDate: ACADEMY_FOUNDED,
         founder: {
           '@type': 'Person',
-          name: lang === 'bn' ? founderNameBn : founderNameEn,
-          alternateName: lang === 'bn' ? founderNameEn : founderNameBn,
+          name: founderNameEn,
+          alternateName: founderNameBn,
           jobTitle: founderTitleEn,
         },
         email,
         telephone: phone,
+        areaServed: 'Worldwide',
+        location: {
+          '@type': 'Place',
+          name: 'Bangladesh',
+        },
         contactPoint: [
           {
             '@type': 'ContactPoint',
@@ -242,19 +248,13 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
             availableLanguage: ['Bengali', 'English', 'Arabic'],
           },
         ],
-        areaServed: 'Worldwide',
-        availableLanguage: ['Bengali', 'English', 'Arabic'],
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: 'Dhaka',
-          addressCountry: 'BD',
-        },
         sameAs: [facebookUrl, instagramUrl],
       },
       {
         '@type': 'WebSite',
         '@id': `${origin}/#website`,
-        name: `${ACADEMY_NAME_EN} | ${ACADEMY_NAME_BN}`,
+        name: ACADEMY_NAME_EN,
+        alternateName: [ACADEMY_ALT_NAME_EN, ACADEMY_NAME_BN, ACADEMY_NAME_AR],
         url: homeUrl,
         inLanguage: ['bn', 'en', 'ar'],
         publisher: { '@id': `${origin}/#organization` },
@@ -311,11 +311,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         name: lang === 'en' ? route.breadcrumbEn : route.breadcrumbBn,
         description,
         url: canonicalUrl,
-        provider: {
-          '@type': 'EducationalOrganization',
-          name: ACADEMY_NAME_EN,
-          sameAs: homeUrl,
-        },
+        provider: { '@id': `${origin}/#organization` },
         hasCourseInstance: {
           '@type': 'CourseInstance',
           courseMode: 'online',
@@ -324,13 +320,6 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     }
 
     if (route.kind === 'blog-article') {
-      const matchedArticle = route.slug ? getArticleBySlug(route.slug, articles) : null;
-      const authorName =
-        lang === 'en'
-          ? matchedArticle?.authorEn || ACADEMY_NAME_EN
-          : lang === 'bn'
-          ? matchedArticle?.authorBn || ACADEMY_NAME_BN
-          : ACADEMY_NAME_EN;
       graph.push({
         '@type': 'BlogPosting',
         '@id': `${canonicalUrl}#article`,
@@ -339,11 +328,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         url: canonicalUrl,
         mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
         inLanguage: lang,
-        author: {
-          '@type': 'Organization',
-          name: authorName,
-          url: homeUrl,
-        },
+        author: { '@id': `${origin}/#organization` },
         publisher: { '@id': `${origin}/#organization` },
         image: ogBannerUrl,
       });
@@ -365,11 +350,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
                 ? course.descriptionEn || course.descriptionBn
                 : course.descriptionBn,
             url: `${origin}${getCourseDetailHref(course.id)}`,
-            provider: {
-              '@type': 'EducationalOrganization',
-              name: ACADEMY_NAME_EN,
-              sameAs: homeUrl,
-            },
+            provider: { '@id': `${origin}/#organization` },
             inLanguage: lang,
           },
         })),
@@ -461,10 +442,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
           description: lang === 'en' ? art.excerptEn : art.excerptBn,
           url: `${origin}${getArticleHref(art.id)}`,
           inLanguage: lang,
-          author: {
-            '@type': 'Organization',
-            name: (lang === 'en' ? art.authorEn : art.authorBn) || ACADEMY_NAME_EN,
-          },
+          author: { '@id': `${origin}/#organization` },
           publisher: { '@id': `${origin}/#organization` },
         })),
       });

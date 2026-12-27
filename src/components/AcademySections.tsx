@@ -161,8 +161,10 @@ export const AcademySections: React.FC<AcademySectionsProps> = ({
       : 'সপ্তাহে ৭ দিন, ২৪ ঘণ্টা সেবা খোলা';
   const operationsText =
     lang === 'en'
-      ? siteSettings?.operationsEn || 'Operated 100% online worldwide from Dhaka, Bangladesh'
-      : siteSettings?.operationsBn || 'ঢাকা, বাংলাদেশ থেকে বিশ্বব্যাপী সম্পূর্ণ অনলাইনে পরিচালিত';
+      ? siteSettings?.operationsEn ||
+        'International online Quran learning academy based in Bangladesh (local presence: Kishoreganj) — serving students worldwide'
+      : siteSettings?.operationsBn ||
+        'বাংলাদেশভিত্তিক আন্তর্জাতিক অনলাইন কুরআন একাডেমি (স্থানীয় উপস্থিতি: কিশোরগঞ্জ) — বিশ্বব্যাপী সেবা উপলব্ধ';
   const aboutKicker =
     lang === 'en'
       ? siteSettings?.aboutKickerEn || t.about.kicker
