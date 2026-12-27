@@ -37,6 +37,8 @@ export type PublicRouteKey =
   | 'course-hifz-ul-quran'
   | 'course-islamic-studies'
   | 'course-arabic-language'
+  | 'course-women-quran-masail'
+  | 'course-children-noorani-kalima-dua'
   | 'policy-payment-refund'
   | 'policy-privacy'
   | 'policy-terms'
@@ -703,6 +705,70 @@ export const PUBLIC_ROUTES: PublicRouteDef[] = [
       'Step-by-step live exercises with your teacher',
     ],
   },
+  {
+    key: 'course-women-quran-masail',
+    kind: 'course-detail',
+    slug: 'women-quran-masail',
+    path: '/courses/women-quran-masail/',
+    sectionId: 'courses',
+    parentPath: '/courses/',
+    parentEn: 'Courses',
+    parentBn: 'কোর্সসমূহ',
+    breadcrumbEn: 'Sisters Special Quran & Daily Masail',
+    breadcrumbBn: 'মহিলা ও বোনদের বিশেষ কুরআন ও মাসায়েল ব্যাচ',
+    titleBn: 'মহিলা ও বোনদের বিশেষ কুরআন ও মাসায়েল ব্যাচ | Easy Learn Quran Bangladesh',
+    titleEn: 'Sisters Special Quran & Daily Masail | Easy Learn Quran Bangladesh',
+    titleAr: 'دورة القرآن والمسائل الخاصة بالأخوات | Easy Learn Quran Bangladesh',
+    descriptionBn:
+      'অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে পর্দার সাথে শুদ্ধ কুরআন তিলাওয়াত, নামাযের মাসায়েল এবং প্রয়োজনীয় দোয়া শিক্ষা।',
+    descriptionEn:
+      'Dedicated sisters-only live online batch under experienced female Muallimah teachers for accurate Quran recitation, Salah rulings, and essential daily duas.',
+    descriptionAr:
+      'مجموعة خاصة بالأخوات بإشراف معلمات متخصصات في التلاوة والمسائل والأدعية اليومية.',
+    schemaType: 'WebPage',
+    changefreq: 'monthly',
+    priority: '0.9',
+    noscriptHeading: 'মহিলা ও বোনদের বিশেষ কুরআন ও মাসায়েল ব্যাচ — Easy Learn Quran Bangladesh',
+    noscriptSummary:
+      'অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে পর্দার সাথে শুদ্ধ কুরআন তিলাওয়াত, নামাযের মাসায়েল এবং প্রয়োজনীয় দোয়া শিক্ষা।',
+    noscriptHighlights: [
+      'অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে পৃথক ও পর্দাপূর্ণ পরিবেশ',
+      'শুদ্ধ কুরআন তিলাওয়াত, নামাযের মাসায়েল ও প্রয়োজনীয় দোয়া শিক্ষা',
+      '৩ দিনের ফ্রি ট্রায়াল ক্লাস (সময় আলোচনা সাপেক্ষে)',
+    ],
+  },
+  {
+    key: 'course-children-noorani-kalima-dua',
+    kind: 'course-detail',
+    slug: 'children-noorani-kalima-dua',
+    path: '/courses/children-noorani-kalima-dua/',
+    sectionId: 'courses',
+    parentPath: '/courses/',
+    parentEn: 'Courses',
+    parentBn: 'কোর্সসমূহ',
+    breadcrumbEn: 'Kids Noorani, Kalima & Daily Duas',
+    breadcrumbBn: 'শিশু-কিশোর নূরানী, কালিমা ও দোয়া ব্যাচ',
+    titleBn: 'শিশু-কিশোর নূরানী, কালিমা ও দোয়া ব্যাচ | Easy Learn Quran Bangladesh',
+    titleEn: 'Kids Noorani, Kalima & Daily Duas | Easy Learn Quran Bangladesh',
+    titleAr: 'دورة الأطفال في القاعدة والأدعية اليومية | Easy Learn Quran Bangladesh',
+    descriptionBn:
+      'প্রবাসী ও দেশি শিশুদের উপযোগী যত্নশীল পরিবেশে আরবি হরফ, ছোট সূরা, ৬ কালিমা, ওযু-নামায ও ইসলামী আদব শিক্ষা।',
+    descriptionEn:
+      'Gentle online batch for children in Bangladesh and abroad covering Arabic letters, short Surahs, 6 Kalimahs, Wudu-Salah basics, and Islamic manners.',
+    descriptionAr:
+      'منهج لطيف ومشوق للأطفال يشمل الحروف وقصار السور والكلمات الست والوضوء والصلاة والآداب الإسلامية.',
+    schemaType: 'WebPage',
+    changefreq: 'monthly',
+    priority: '0.9',
+    noscriptHeading: 'শিশু-কিশোর নূরানী, কালিমা ও দোয়া ব্যাচ — Easy Learn Quran Bangladesh',
+    noscriptSummary:
+      'প্রবাসী ও দেশি শিশুদের উপযোগী যত্নশীল পরিবেশে আরবি হরফ, ছোট সূরা, ৬ কালিমা, ওযু-নামায ও ইসলামী আদব শিক্ষা।',
+    noscriptHighlights: [
+      'প্রবাসী ও দেশি শিশুদের উপযোগী যত্নশীল ১-টু-১ পরিবেশ',
+      'আরবি হরফ, ছোট সূরা, ৬ কালিমা, ওযু-নামায ও ইসলামী আদব শিক্ষা',
+      '৩ দিনের ফ্রি ট্রায়াল ক্লাস (সময় আলোচনা সাপেক্ষে)',
+    ],
+  },
 
   // ========================
   // C. Policy Pages (5)
@@ -1018,8 +1084,8 @@ export const COURSE_SLUG_BY_ID: Record<string, string> = {
   'course-noorani-qaida': 'noorani-qaida',
   'course-nazera-tajweed': 'quran-with-tajweed',
   'course-hifz-quran': 'hifz-ul-quran',
-  'course-sisters-batch': 'islamic-studies',
-  'course-kids-islamic': 'islamic-studies',
+  'course-sisters-batch': 'women-quran-masail',
+  'course-kids-islamic': 'children-noorani-kalima-dua',
   'course-arabic-language': 'arabic-language',
 };
 

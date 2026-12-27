@@ -139,12 +139,33 @@ export function buildRouteJsonLd(route: PublicRouteDef): Record<string, unknown>
     });
   }
 
+  if (route.key === 'home' || route.key === 'courses') {
+    const summaryCourseUrls = [
+      `${SITE_ORIGIN}/courses/noorani-qaida/`,
+      `${SITE_ORIGIN}/courses/quran-with-tajweed/`,
+      `${SITE_ORIGIN}/courses/hifz-ul-quran/`,
+      `${SITE_ORIGIN}/courses/women-quran-masail/`,
+      `${SITE_ORIGIN}/courses/children-noorani-kalima-dua/`,
+    ];
+    graph.push({
+      '@type': 'ItemList',
+      itemListElement: summaryCourseUrls.map((url, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url,
+      })),
+    });
+  }
+
   if (route.kind === 'course-detail') {
+    const isNewLocalizedCourse =
+      route.slug === 'women-quran-masail' || route.slug === 'children-noorani-kalima-dua';
     graph.push({
       '@type': 'Course',
-      name: route.breadcrumbEn,
-      description: route.descriptionEn,
+      name: isNewLocalizedCourse ? route.breadcrumbBn : route.breadcrumbEn,
+      description: isNewLocalizedCourse ? route.descriptionBn : route.descriptionEn,
       url: canonicalUrl,
+      ...(isNewLocalizedCourse ? { inLanguage: 'bn' } : {}),
       provider: { '@id': `${SITE_ORIGIN}/#organization` },
       hasCourseInstance: {
         '@type': 'CourseInstance',

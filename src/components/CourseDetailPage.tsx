@@ -116,6 +116,23 @@ export const CourseDetailPage: React.FC<CourseDetailPageProps> = ({
       <section className="w-full py-12 sm:py-16 bg-white">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-8 space-y-10">
+            {course.imageUrl && (
+              <Reveal>
+                <figure className="overflow-hidden rounded-2xl border border-emerald-900/12 bg-[#F8FAF7] shadow-xs">
+                  <img
+                    src={course.imageUrl}
+                    srcSet={course.imageSrcSet}
+                    sizes="(max-width: 1024px) 100vw, 800px"
+                    alt={isEn ? course.imageAltEn || title : course.imageAltBn || title}
+                    width={960}
+                    height={540}
+                    loading="eager"
+                    decoding="async"
+                    className="w-full h-56 sm:h-72 object-cover"
+                  />
+                </figure>
+              </Reveal>
+            )}
             <Reveal>
               <div className="space-y-4">
                 <h2 className="text-[24px] sm:text-[28px] font-bold text-[#25352E]">

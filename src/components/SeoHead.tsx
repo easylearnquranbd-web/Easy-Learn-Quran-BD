@@ -335,24 +335,21 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     }
 
     if ((route.key === 'home' || route.key === 'courses') && courses.length > 0) {
+      const seenUrls = new Set<string>();
+      const uniqueCourseUrls: string[] = [];
+      for (const course of courses.slice(0, 12)) {
+        const courseUrl = `${origin}${getCourseDetailHref(course.id)}`;
+        if (!seenUrls.has(courseUrl)) {
+          seenUrls.add(courseUrl);
+          uniqueCourseUrls.push(courseUrl);
+        }
+      }
       graph.push({
         '@type': 'ItemList',
-        name: lang === 'en' ? 'Online Quran Courses' : 'অনলাইন কুরআন কোর্সসমূহ',
-        url: `${origin}/courses/`,
-        itemListElement: courses.slice(0, 12).map((course, idx) => ({
+        itemListElement: uniqueCourseUrls.map((url, idx) => ({
           '@type': 'ListItem',
           position: idx + 1,
-          item: {
-            '@type': 'Course',
-            name: lang === 'en' ? course.titleEn : course.titleBn,
-            description:
-              lang === 'en'
-                ? course.descriptionEn || course.descriptionBn
-                : course.descriptionBn,
-            url: `${origin}${getCourseDetailHref(course.id)}`,
-            provider: { '@id': `${origin}/#organization` },
-            inLanguage: lang,
-          },
+          url,
         })),
       });
     }

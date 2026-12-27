@@ -33,6 +33,10 @@ export interface CourseDetailContent {
   approachBn: string;
   faqs: CourseFaqItem[];
   relatedSlugs: string[];
+  imageUrl?: string;
+  imageSrcSet?: string;
+  imageAltBn?: string;
+  imageAltEn?: string;
 }
 
 export const COURSE_DETAILS: CourseDetailContent[] = [
@@ -439,6 +443,178 @@ export const COURSE_DETAILS: CourseDetailContent[] = [
       },
     ],
     relatedSlugs: ['quran-with-tajweed', 'islamic-studies', 'noorani-qaida'],
+  },
+  {
+    slug: 'women-quran-masail',
+    firestoreCourseId: 'course-sisters-batch',
+    titleEn: 'Sisters Special Quran & Daily Masail',
+    titleBn: 'মহিলা ও বোনদের বিশেষ কুরআন ও মাসায়েল ব্যাচ',
+    titleAr: 'دورة القرآن والمسائل الخاصة بالأخوات',
+    levelEn: 'Beginner · Sisters Only',
+    levelBn: 'প্রাথমিক · মহিলা ও বোনদের বিশেষ ব্যাচ',
+    durationEn: '4 Months',
+    durationBn: '৪ মাস',
+    ageGroupEn: 'Women & Sisters',
+    ageGroupBn: 'মহিলা ও বোনদের জন্য',
+    classFormatEn: '1-to-1 Live Online Class (Flexible Schedule)',
+    classFormatBn: '১-টু-১ লাইভ অনলাইন ক্লাস (সময় আলোচনা সাপেক্ষে)',
+    imageUrl: '/assets/optimized/course-quran-desk-960.webp',
+    imageSrcSet:
+      '/assets/optimized/course-quran-desk-640.webp 640w, /assets/optimized/course-quran-desk-960.webp 960w',
+    imageAltBn: 'মহিলা ও বোনদের বিশেষ কুরআন ও মাসায়েল ব্যাচ — অনলাইন কুরআন শিক্ষা',
+    imageAltEn: 'Sisters Special Quran & Daily Masail — Online Quran learning',
+    introEn:
+      'A dedicated online batch for women and sisters under experienced female Muallimah instructors in a private setting, focusing on accurate Quran recitation, Salah rulings (Masail), and essential daily duas.',
+    introBn:
+      'অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে পর্দার সাথে শুদ্ধ কুরআন তিলাওয়াত, নামাযের মাসায়েল এবং প্রয়োজনীয় দোয়া শিক্ষা।',
+    whoShouldEnrollEn: [
+      'Women and sisters looking to learn or improve Quran recitation in a private environment.',
+      'Learners who prefer dedicated female Muallimah guidance.',
+      'Sisters seeking practical Salah rulings and essential daily duas alongside recitation.',
+    ],
+    whoShouldEnrollBn: [
+      'যেই মহিলা ও বোনেরা পর্দার সাথে ঘরে বসে শুদ্ধ কুরআন তিলাওয়াত শিখতে চান।',
+      'যারা অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে ক্লাস করতে আগ্রহী।',
+      'যারা তিলাওয়াতের পাশাপাশি নামাযের মাসায়েল ও প্রয়োজনীয় দোয়া শিখতে চান।',
+    ],
+    objectivesEn: [
+      'Practice accurate Quran recitation under female Muallimah supervision.',
+      'Learn essential Salah rulings (Masail) needed for daily worship.',
+      'Memorize and apply necessary daily duas.',
+    ],
+    objectivesBn: [
+      'অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে শুদ্ধ কুরআন তিলাওয়াত অনুশীলন করা।',
+      'দৈনন্দিন ইবাদতের জন্য নামাযের প্রয়োজনীয় মাসায়েল জানা।',
+      'প্রয়োজনীয় দৈনন্দিন দোয়া শেখা ও চর্চা করা।',
+    ],
+    whatYouLearnEn: [
+      'Accurate Quran recitation in a private sisters-only class',
+      'Essential Salah rulings (Masail)',
+      'Necessary daily duas',
+      'Direct guidance from a female Muallimah instructor',
+    ],
+    whatYouLearnBn: [
+      'পর্দার সাথে শুদ্ধ কুরআন তিলাওয়াত',
+      'নামাযের প্রয়োজনীয় মাসায়েল',
+      'প্রয়োজনীয় দৈনন্দিন দোয়া শিক্ষা',
+      'অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে সরাসরি অনুশীলন',
+    ],
+    outcomesEn: [
+      'Improved accuracy and confidence in daily Quran recitation.',
+      'Clearer understanding of essential Salah rulings.',
+      'Familiarity with necessary daily duas.',
+    ],
+    outcomesBn: [
+      'শুদ্ধভাবে কুরআন তিলাওয়াতের দক্ষতা ও আত্মবিশ্বাস বৃদ্ধি।',
+      'নামাযের প্রয়োজনীয় মাসায়েল সম্পর্কে স্পষ্ট ধারণা।',
+      'দৈনন্দিন প্রয়োজনীয় দোয়া চর্চার অভ্যাস।',
+    ],
+    approachEn:
+      'Classes are conducted 1-to-1 online in a respectful, private sisters-only setting led by a female Muallimah. Class timing and monthly hadiya are finalized through open discussion.',
+    approachBn:
+      'পর্দা ও গোপনীয়তা বজায় রেখে মুয়াল্লিমা শিক্ষিকার মাধ্যমে ১-টু-১ লাইভ অনলাইন ক্লাস পরিচালনা করা হয়। ক্লাসের সময়সূচি ও মাসিক হাদিয়া আলোচনা সাপেক্ষে নির্ধারিত হয়।',
+    faqs: [
+      {
+        qEn: 'Who teaches the Sisters Special Quran & Daily Masail batch?',
+        qBn: 'মহিলা ও বোনদের এই ব্যাচে কে পাঠদান করেন?',
+        aEn: 'Classes are guided by a qualified female Muallimah instructor in a dedicated sisters-only setting.',
+        aBn: 'অভিজ্ঞ মুয়াল্লিমা শিক্ষিকার তত্ত্বাবধানে সম্পূর্ণ পর্দাপূর্ণ পরিবেশে পাঠদান করা হয়।',
+      },
+      {
+        qEn: 'How are class timing and monthly hadiya decided?',
+        qBn: 'ক্লাসের সময়সূচি ও মাসিক হাদিয়া কীভাবে নির্ধারিত হয়?',
+        aEn: 'Both class timing (across international time zones) and monthly hadiya are confirmed through discussion. You can begin with a 3 Days Free Trial Class.',
+        aBn: 'আন্তর্জাতিক সময় অনুযায়ী ক্লাসের সময়সূচি এবং মাসিক হাদিয়া আলোচনা সাপেক্ষে নির্ধারিত হয়। ভর্তির আগে ৩ দিনের ফ্রি ট্রায়াল ক্লাস করা যায়।',
+      },
+    ],
+    relatedSlugs: ['quran-with-tajweed', 'noorani-qaida', 'islamic-studies'],
+  },
+  {
+    slug: 'children-noorani-kalima-dua',
+    firestoreCourseId: 'course-kids-islamic',
+    titleEn: 'Kids Noorani, Kalima & Daily Duas',
+    titleBn: 'শিশু-কিশোর নূরানী, কালিমা ও দোয়া ব্যাচ',
+    titleAr: 'دورة الأطفال في القاعدة والأدعية اليومية',
+    levelEn: 'Beginner · Kids & Youth',
+    levelBn: 'প্রাথমিক · শিশু-কিশোর ব্যাচ',
+    durationEn: '6 Months',
+    durationBn: '৬ মাস',
+    ageGroupEn: 'Children & Youth (Bangladesh & Abroad)',
+    ageGroupBn: 'প্রবাসী ও দেশি শিশু-কিশোর',
+    classFormatEn: '1-to-1 Live Online Class (Flexible Schedule)',
+    classFormatBn: '১-টু-১ লাইভ অনলাইন ক্লাস (সময় আলোচনা সাপেক্ষে)',
+    imageUrl: '/assets/optimized/course-quran-desk-960.webp',
+    imageSrcSet:
+      '/assets/optimized/course-quran-desk-640.webp 640w, /assets/optimized/course-quran-desk-960.webp 960w',
+    imageAltBn: 'শিশু-কিশোর নূরানী, কালিমা ও দোয়া ব্যাচ — অনলাইন কুরআন শিক্ষা',
+    imageAltEn: 'Kids Noorani, Kalima & Daily Duas — Online Quran learning',
+    introEn:
+      'A gentle, caring online learning environment tailored for children in Bangladesh and abroad, covering Arabic letters, short Surahs, the 6 Kalimahs, Wudu and Salah basics, and Islamic manners (Adab).',
+    introBn:
+      'প্রবাসী ও দেশি শিশুদের উপযোগী যত্নশীল পরিবেশে আরবি হরফ, ছোট সূরা, ৬ কালিমা, ওযু-নামায ও ইসলামী আদব শিক্ষা।',
+    whoShouldEnrollEn: [
+      'Children in Bangladesh starting foundational Arabic letters and Islamic basics.',
+      'Diaspora children living abroad needing a caring online learning environment.',
+      'Parents who want short Surahs, 6 Kalimahs, Wudu-Salah, and Islamic manners taught together.',
+    ],
+    whoShouldEnrollBn: [
+      'দেশি শিশু-কিশোর যারা আরবি হরফ ও মৌলিক দ্বীনি শিক্ষা শুরু করতে চায়।',
+      'প্রবাসী শিশুদের জন্য যারা যত্নশীল অনলাইন পরিবেশে শিখতে চায়।',
+      'যেই অভিভাবকরা সন্তানকে ছোট সূরা, ৬ কালিমা, ওযু-নামায ও ইসলামী আদব একত্রে শেখাতে চান।',
+    ],
+    objectivesEn: [
+      'Introduce Arabic letters clearly in a gentle, caring setting.',
+      'Help children learn short Surahs and the 6 Kalimahs.',
+      'Teach foundational Wudu, Salah, and Islamic manners (Adab).',
+    ],
+    objectivesBn: [
+      'যত্নশীল পরিবেশে শিশুদের আরবি হরফের সঠিক পরিচয় গড়ে তোলা।',
+      'ছোট সূরা এবং ৬ কালিমা সহজে শেখানো।',
+      'ওযু-নামাযের প্রাথমিক নিয়ম ও ইসলামী আদব চর্চা করানো।',
+    ],
+    whatYouLearnEn: [
+      'Arabic letters (Huroof) foundation',
+      'Short Surahs',
+      'The 6 Kalimahs',
+      'Wudu and Salah basics',
+      'Islamic manners (Adab)',
+    ],
+    whatYouLearnBn: [
+      'আরবি হরফ পরিচয় ও প্রাথমিক অনুশীলন',
+      'প্রয়োজনীয় ছোট সূরা',
+      '৬ কালিমা',
+      'ওযু ও নামায শিক্ষা',
+      'ইসলামী আদব শিক্ষা',
+    ],
+    outcomesEn: [
+      'Familiarity with Arabic letters and short Surahs.',
+      'Ability to recite the 6 Kalimahs and basic daily practices.',
+      'Positive foundation in Wudu, Salah, and Islamic manners.',
+    ],
+    outcomesBn: [
+      'আরবি হরফ ও ছোট সূরার সাথে পরিচিতি ও অনুশীলন।',
+      '৬ কালিমা ও প্রয়োজনীয় মৌলিক দোয়ার চর্চা।',
+      'ওযু-নামায ও সুন্দর ইসলামী আদবের ভিত্তি গঠন।',
+    ],
+    approachEn:
+      'Children learn in a caring, patient 1-to-1 online setting suited for both Bangladesh and international families. Class timing and monthly hadiya are finalized through open discussion.',
+    approachBn:
+      'প্রবাসী ও দেশি শিশুদের উপযোগী যত্নশীল ও ধৈর্যশীল পরিবেশে ১-টু-১ লাইভ অনলাইন ক্লাস নেওয়া হয়। ক্লাসের সময়সূচি ও মাসিক হাদিয়া আলোচনা সাপেক্ষে নির্ধারিত হয়।',
+    faqs: [
+      {
+        qEn: 'Is this batch suitable for children living abroad?',
+        qBn: 'প্রবাসী শিশুদের জন্য কি এই ব্যাচটি উপযোগী?',
+        aEn: 'Yes. The batch is designed for both children living in Bangladesh and abroad, with flexible class timing discussed directly with parents.',
+        aBn: 'জি। প্রবাসী ও দেশি উভয় শিশুদের উপযোগী যত্নশীল পরিবেশে ক্লাস নেওয়া হয় এবং সময়সূচি অভিভাবকের সাথে আলোচনা করে নির্ধারিত হয়।',
+      },
+      {
+        qEn: 'Can we try before enrolling?',
+        qBn: 'ভর্তির আগে কি ট্রায়াল ক্লাস করা যাবে?',
+        aEn: 'Yes. Families can book a 3 Days Free Trial Class before confirming enrollment.',
+        aBn: 'জি। ভর্তির আগে ৩ দিনের ফ্রি ট্রায়াল ক্লাস বুক করে অভিজ্ঞতা নেওয়া যায়।',
+      },
+    ],
+    relatedSlugs: ['noorani-qaida', 'hifz-ul-quran', 'islamic-studies'],
   },
 ];
 
